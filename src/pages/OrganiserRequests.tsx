@@ -44,7 +44,7 @@ export default function OrganiserRequests() {
   const { data: pending, isLoading } = useQuery({
     queryKey: ['organiser-requests'],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/vendor/get_all_vendors?is_verified=false`, {
+      const res = await fetch(`${API_BASE}/auth/pending-organisers`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const json = await res.json();
@@ -70,7 +70,9 @@ export default function OrganiserRequests() {
 
   const approveMutation = useMutation({
     mutationFn: async (id: string) => {
-      const res = await fetch(`${API_BASE}/vendor/approve_vendor/${id}`, {
+      const isAdminOrganiser = !requests?.find((r: any) => r._id === id)?.vendor_type;
+      const url = isAdminOrganiser ? `${API_BASE}/auth/approve-organiser/${id}` : `${API_BASE}/vendor/approve_vendor/${id}`;
+      const res = await fetch(url, {
         method: 'POST',
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -84,7 +86,9 @@ export default function OrganiserRequests() {
 
   const rejectMutation = useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
-      const res = await fetch(`${API_BASE}/vendor/reject_vendor/${id}`, {
+      const isAdminOrganiser = !requests?.find((r: any) => r._id === id)?.vendor_type;
+      const url = isAdminOrganiser ? `${API_BASE}/auth/reject-organiser/${id}` : `${API_BASE}/vendor/reject_vendor/${id}`;
+      const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
         body: JSON.stringify({ reason }),
@@ -100,7 +104,7 @@ export default function OrganiserRequests() {
   });
 
   const filtered = (Array.isArray(pending) ? pending : []).filter((v: any) =>
-    typeFilter === 'ALL' || v.vendor_type === typeFilter
+    typeFilter === 'ALL' || v.vendor_type === typeFilter || (typeFilter === 'owner' && v.role === 'CLUB_ADMIN') || (typeFilter === 'event_organizer' && v.role === 'EVENT_ADMIN')
   );
 
   return (
@@ -147,7 +151,7 @@ export default function OrganiserRequests() {
                 <div className="p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="flex items-center gap-4">
                     <div className="w-12 h-12 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                      {v.vendor_type === 'owner' ? <Building2 className="w-5 h-5 text-purple-400" /> : <Calendar className="w-5 h-5 text-blue-400" />}
+                      {(v.vendor_type === 'owner' || v.role === 'CLUB_ADMIN') ? <Building2 className="w-5 h-5 text-purple-400" /> : <Calendar className="w-5 h-5 text-blue-400" />}
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
