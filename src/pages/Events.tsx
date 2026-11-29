@@ -870,8 +870,7 @@ export default function Events() {
               <button onClick={() => setViewMode('grid')}  className={cn('p-2 rounded-lg transition-all', viewMode === 'grid'  ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-muted-foreground hover:text-white')}><LayoutIcon className="w-4 h-4" /></button>
               <button onClick={() => setViewMode('table')} className={cn('p-2 rounded-lg transition-all', viewMode === 'table' ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'text-muted-foreground hover:text-white')}><Database className="w-4 h-4" /></button>
             </div>
-            {viewMode === 'grid' && (
-              <FilterDropdown
+            <FilterDropdown
                 value={sortField}
                 onChange={handleSort}
                 options={[
@@ -881,7 +880,6 @@ export default function Events() {
                   { label: 'Sort: Status', value: 'status' },
                 ]}
               />
-            )}
             <FilterPanel>
               <div className="space-y-1">
                 <label className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">City</label>

@@ -422,7 +422,7 @@ export default function Clubs() {
       const res = await fetch(`${API_BASE}/venue/featured`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json(); return Array.isArray(json.data) ? json.data : [];
     },
-    enabled: isViewingFeaturedClubs,
+    staleTime: 0,
   });
 
   const { data: events } = useQuery({
@@ -670,7 +670,14 @@ export default function Clubs() {
     setWorkingHours(nh);
   };
   const updateDayTime = (index: number, time: string) => {
-    const nh = [...workingHours]; nh[index].time = time; setLastUsedTime(time); setWorkingHours(nh);
+    const nh = [...workingHours];
+    nh[index].time = time;
+    setLastUsedTime(time);
+    // ✅ Point 4 — Auto-apply Monday timings to all active days
+    if (index === 0) {
+      nh.forEach((h, i) => { if (i !== 0 && h.active) nh[i] = { ...h, time }; });
+    }
+    setWorkingHours(nh);
   };
 
   // NEW: Real CSV export
