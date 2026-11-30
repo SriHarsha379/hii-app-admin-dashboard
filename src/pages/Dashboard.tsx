@@ -199,7 +199,7 @@ export default function Dashboard() {
         {user?.role === 'SUPER_ADMIN' && (
           <>
             <MetricCard title="Total Users"  value={totalUsers || 0}  icon={Users}    updateText="Registered users" />
-            <MetricCard title="Active Users" value={activeUsers || 0} icon={Activity} updateText="is_active flag (not deactivated/banned)" />
+            <MetricCard title="Active Users" value={activeUsers || 0} icon={Activity} updateText="Currently active users" />
           </>
         )}
         {(user?.role === 'SUPER_ADMIN' || user?.role === 'EVENT_ADMIN') && (
