@@ -340,6 +340,18 @@ export default function AdsBroadcast() {
   // whole {success, message, data} wrapper, meaning Array.isArray(events)
   // was always false and this table showed "No featured events" no
   // matter what. Now hits the real featured-events endpoint.
+  const { data: allEvents } = useQuery({
+    queryKey: ['all-events-for-feature'],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/events/list`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const json = await res.json();
+      return Array.isArray(json.data) ? json.data : [];
+    },
+    staleTime: 0,
+  });
+
   const { data: events } = useQuery({
     queryKey: ['featured-events'],
     queryFn: async () => {
@@ -1589,7 +1601,7 @@ export default function AdsBroadcast() {
         isOpen={isFeaturingEvent}
         onClose={() => setIsFeaturingEvent(false)}
         cities={cities || []}
-        events={events || []}
+        events={allEvents || []}
         onConfirm={async (data) => {
           await featureEventMutation.mutateAsync(data);
         }}
