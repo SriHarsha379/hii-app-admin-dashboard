@@ -198,19 +198,19 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
         {user?.role === 'SUPER_ADMIN' && (
           <>
-            <MetricCard title="Total Users"  value={totalUsers || 0}  icon={Users}    updateText="From /api/users" />
+            <MetricCard title="Total Users"  value={totalUsers || 0}  icon={Users}    updateText="Registered users" />
             <MetricCard title="Active Users" value={activeUsers || 0} icon={Activity} updateText="is_active flag (not deactivated/banned)" />
           </>
         )}
         {(user?.role === 'SUPER_ADMIN' || user?.role === 'EVENT_ADMIN') && (
           <>
-            <MetricCard title="Active Events" value={activeEvents} icon={Calendar} updateText="From /api/events" />
-            <MetricCard title="Past Events"   value={pastEvents}   icon={Calendar} updateText="From /api/events" />
+            <MetricCard title="Active Events" value={activeEvents} icon={Calendar} updateText="All time" />
+            <MetricCard title="Past Events"   value={pastEvents}   icon={Calendar} updateText="All time" />
           </>
         )}
         {(user?.role === 'SUPER_ADMIN' || user?.role === 'CLUB_ADMIN') && (
           <>
-            <MetricCard title="Total Clubs" value={clubList.length} icon={Building2} updateText="From /api/clubs" />
+            <MetricCard title="Total Clubs" value={clubList.length} icon={Building2} updateText="Active venues" />
             {user?.role === 'CLUB_ADMIN' && (
               <>
                 <MetricCard title="Club Staff"   value={clubOps?.staffCount   ?? '—'} icon={Users}    updateText="Awaiting endpoint" />
