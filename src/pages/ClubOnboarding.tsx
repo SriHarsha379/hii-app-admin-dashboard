@@ -452,6 +452,8 @@ export default function ClubOnboarding() {
         venueBody.append('address', venueFormData.address || '');
         venueBody.append('about', venueFormData.description || '');
         venueBody.append('vendor_id', newVendorId);
+        if (venueFormData.email) venueBody.append('contact_email', venueFormData.email);
+        if (venueFormData.phone) venueBody.append('contact_number', venueFormData.phone);
         if (portraitFiles[0]) venueBody.append('venue_image', portraitFiles[0]);
         landscapeFiles.forEach((f) => venueBody.append('gallery_images', f));
 
