@@ -251,7 +251,7 @@ export default function Clubs() {
   const openEditVenue = (club: any) => {
     setVenueFormData({
       name: club.name || '', type: Array.isArray(club.category_ids) ? club.category_ids.map((c: any) => c?._id || c) : [],
-      email: club.email || '', capacity: club.capacity || '', contactName: club.contactName || '',
+      email: club.email || club.contact_email || '', capacity: club.capacity || '', contactName: club.contactName || club.contact_person || '',
       phone: club.phone || club.phone_number || club.contact_number || '',
       landline: club.landline || club.landline_number || '', description: club.about || club.description || '',
       city: typeof club.city_id === 'object' ? club.city_id?._id || '' : club.city_id || '',
@@ -358,6 +358,8 @@ export default function Clubs() {
       body.append('about', venueFormData.description || '');
       if (venueFormData.capacity) body.append('capacity', venueFormData.capacity);
       if (venueFormData.phone) body.append('contact_number', venueFormData.phone);
+      if (venueFormData.email) body.append('contact_email', venueFormData.email);
+      if (venueFormData.landline) body.append('landline_number', venueFormData.landline);
       if (venueFormData.landline) body.append('landline', venueFormData.landline);
       body.append('table_reservation_fee', venueFormData.table_reservation_fee || '0');
       body.append('bill_discount_percentage', String(Math.max(0, Math.min(100, Number(venueFormData.bill_discount_percentage) || 0))));
