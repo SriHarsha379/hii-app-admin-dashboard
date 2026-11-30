@@ -19,6 +19,7 @@ import { validatePassword } from '../lib/passwordPolicy';
 export default function Signup() {
   const [role, setRole] = useState<'CLUB_ADMIN' | 'EVENT_ADMIN'>('CLUB_ADMIN');
   const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -53,7 +54,7 @@ export default function Signup() {
       const res = await fetch(`${API_BASE}/auth/register-organiser`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password, role }),
+        body: JSON.stringify({ name, email, password, role, phone_number: phone }),
       });
       const result = await res.json();
       if (!res.ok || !result.success) {
@@ -165,6 +166,19 @@ export default function Signup() {
                   className="w-full bg-[#0A0A0F] border border-white/5 rounded-2xl py-5 pl-14 pr-6 text-sm text-white focus:outline-none focus:border-primary/50 transition-all placeholder:text-white/10 font-medium"
                   placeholder="you@example.com"
                   required
+                />
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Phone Number</label>
+              <div className="relative group/field">
+                <input
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                  className="w-full bg-[#0A0A0F] border border-white/5 rounded-2xl py-5 pl-6 pr-6 text-sm text-white focus:outline-none focus:border-primary/50 transition-all placeholder:text-white/10 font-medium"
+                  placeholder="10-digit mobile number"
                 />
               </div>
             </div>
