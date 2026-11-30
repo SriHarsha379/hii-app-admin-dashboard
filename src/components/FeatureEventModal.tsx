@@ -58,7 +58,7 @@ export function FeatureEventModal({
       // If initialEventId is provided, find the event to set search term or just keep it
       if (initialEventId) {
         const event = events.find(e => e.id === initialEventId);
-        if (event) setSearchTerm(event.title);
+        if (event) setSearchTerm(event.title || event.venue_name || '');
       }
     }
   }, [isOpen, initialCity, initialEventId, events]);
@@ -79,7 +79,7 @@ const filteredEvents = useMemo(() => {
     if (!event) return false;
     const eventCity = typeof event.city_id === 'object' ? (event.city_id?.city_name || '') : (event.city || '');
     const matchesCity = selectedCity === 'ALL' || eventCity.toLowerCase() === selectedCity.toLowerCase();
-    const matchesSearch = (event.title ?? '').toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = ((event.title || event.venue_name || event.name || '') ?? '').toLowerCase().includes(searchTerm.toLowerCase());
     return matchesCity && matchesSearch;
   });
 }, [events, selectedCity, searchTerm]);
@@ -211,7 +211,7 @@ const selectedEvent = useMemo(() => {
                           key={event.id}
 onClick={() => {
   setSelectedEventId(event._id || event.id);  // ← was just event.id
-  setSearchTerm(event.title);
+  setSearchTerm(event.title || event.venue_name || '');
   setIsSearchFocused(false);
 }}
                           className={cn(
@@ -232,7 +232,7 @@ onClick={() => {
                               "text-sm font-bold truncate",
                               selectedEventId === event.id ? "text-primary" : "text-white"
                             )}>
-                              {event.title}
+                              {event.title || event.venue_name || event.name || 'Untitled'}
                             </p>
                             <div className="flex items-center gap-2 text-[10px] text-muted-foreground uppercase font-bold">
                               <MapPin className="w-3 h-3" />
