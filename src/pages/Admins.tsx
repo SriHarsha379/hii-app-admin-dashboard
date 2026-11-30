@@ -344,7 +344,7 @@ export default function Admins() {
                   </td>
                   <td className="px-6 py-4 text-right relative">
                     <button
-                      onClick={() => setOpenMenuId(openMenuId === (admin._id || admin.id) ? null : admin._id)}
+                      onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === (admin._id || admin.id) ? null : admin._id); }}
                       className="p-2 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-white transition-all"
                     >
                       <MoreHorizontal className="w-4 h-4" />
@@ -354,7 +354,7 @@ export default function Admins() {
                         <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
                         <div className="absolute right-6 top-12 z-20 w-48 rounded-2xl bg-[#0B0B0F] border border-white/10 shadow-2xl overflow-hidden">
                           <button
-                            onClick={() => toggleStatusMutation.mutate(admin._id)}
+                            onClick={(e) => { e.stopPropagation(); toggleStatusMutation.mutate(admin._id); }}
                             disabled={toggleStatusMutation.isPending}
                             className="w-full flex items-center gap-3 px-5 py-3 text-xs font-bold text-white/70 hover:bg-white/5 hover:text-white transition-all disabled:opacity-50"
                           >
@@ -362,7 +362,7 @@ export default function Admins() {
                             {admin.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
                           </button>
                           <button
-                            onClick={() => setConfirmDeleteId(admin._id)}
+                            onClick={(e) => { e.stopPropagation(); setConfirmDeleteId(admin._id); }}
                             disabled={deleteAdminMutation.isPending}
                             className="w-full flex items-center gap-3 px-5 py-3 text-xs font-bold text-red-400 hover:bg-red-500/10 transition-all disabled:opacity-50"
                           >
