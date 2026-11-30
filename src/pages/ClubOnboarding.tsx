@@ -184,11 +184,9 @@ export default function ClubOnboarding() {
   const { data: claimableClubs, isLoading: isLoadingClubs } = useQuery({
     queryKey: ['claimable-clubs'],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/vendor/get_all_vendors`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_BASE}/venue/get_all_venues`, { headers: { Authorization: `Bearer ${token}` } });
       if (!res.ok) throw new Error('Failed to load clubs');
       const json = await res.json();
-      // Backend returns { success, message, data: [...] } — was reading the
-      // raw response as the array itself, so this list was always empty.
       return Array.isArray(json.data) ? json.data : [];
     },
     enabled: Boolean(token) && (step === 'claim' || step === 'register'),
