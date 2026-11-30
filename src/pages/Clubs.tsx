@@ -675,9 +675,9 @@ export default function Clubs() {
     const nh = [...workingHours];
     nh[index].time = time;
     setLastUsedTime(time);
-    // ✅ Point 4 — Auto-apply Monday timings to all active days
+    // ✅ Point 2 — Auto-apply Monday timings to ALL days
     if (index === 0) {
-      nh.forEach((h, i) => { if (i !== 0 && h.active) nh[i] = { ...h, time }; });
+      nh.forEach((h, i) => { if (i !== 0) nh[i] = { ...h, time, active: true }; });
     }
     setWorkingHours(nh);
   };
