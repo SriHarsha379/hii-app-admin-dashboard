@@ -766,8 +766,6 @@ export default function Events() {
         || '',
       gallery_urls:  Array.isArray(event.gallery_images) && event.gallery_images.length
         ? [...event.gallery_images, '', '', '', ''].slice(0, 4)
-        : Array.isArray(event.landscape_urls) && event.landscape_urls.length > 1
-        ? [...event.landscape_urls.slice(1), '', '', '', ''].slice(0, 4)
         : ['', '', '', ''],
       ticketing_link: event.ticketing_link || '',
     };
