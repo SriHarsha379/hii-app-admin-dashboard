@@ -609,7 +609,7 @@ export default function Events() {
   });
 
   // ── Derived stats ──────────────────────────────────────────────────────────
-  const eventList        = Array.isArray(events) ? events : [];
+  const eventList        = Array.isArray(events) ? events.map((e: any) => ({ ...e, title: e.title || e.venue_name || e.event_name || 'Untitled' })) : [];
 
   const filteredEvents = eventList.filter((e: any) => {
     const _name = (e.venue_name || e.title || e.event_name || '').toLowerCase();
