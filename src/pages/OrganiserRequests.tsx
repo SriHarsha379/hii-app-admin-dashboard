@@ -70,7 +70,7 @@ export default function OrganiserRequests() {
 
   const approveMutation = useMutation({
     mutationFn: async (id: string) => {
-      const isAdminOrganiser = !requests?.find((r: any) => r._id === id)?.vendor_type;
+      const isAdminOrganiser = !pending?.find((r: any) => r._id === id)?.vendor_type;
       const url = isAdminOrganiser ? `${API_BASE}/auth/approve-organiser/${id}` : `${API_BASE}/vendor/approve_vendor/${id}`;
       const res = await fetch(url, {
         method: 'POST',
@@ -86,7 +86,7 @@ export default function OrganiserRequests() {
 
   const rejectMutation = useMutation({
     mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
-      const isAdminOrganiser = !requests?.find((r: any) => r._id === id)?.vendor_type;
+      const isAdminOrganiser = !pending?.find((r: any) => r._id === id)?.vendor_type;
       const url = isAdminOrganiser ? `${API_BASE}/auth/reject-organiser/${id}` : `${API_BASE}/vendor/reject_vendor/${id}`;
       const res = await fetch(url, {
         method: 'POST',
