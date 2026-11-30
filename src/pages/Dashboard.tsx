@@ -88,7 +88,7 @@ export default function Dashboard() {
   const { data: clubs } = useQuery({
     queryKey: ['clubs'],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/vendor/get_all_vendors`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_BASE}/venue/get_all_venues`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
       return json.data ?? [];
     },
@@ -138,8 +138,9 @@ export default function Dashboard() {
   const userList = Array.isArray(users) ? users : ((users as any)?.users ?? []);
   const totalUsers = (users as any)?.total ?? userList.length;
 
-  const activeEvents = eventList.filter((e: any) => e.status === 'LIVE' || e.status === 'UPCOMING').length;
-  const pastEvents   = eventList.filter((e: any) => e.status === 'COMPLETED').length;
+  const now = new Date();
+  const activeEvents = eventList.filter((e: any) => e.status === 'ACTIVE' || e.status === 'LIVE' || e.status === 'UPCOMING').length;
+  const pastEvents = eventList.filter((e: any) => e.status === 'COMPLETED' || (e.date && new Date(e.date) < now && e.status !== 'ACTIVE')).length;
   // "active" = the real `is_active` field on the User model. The previous
   // check (`last_active` / `isActive`) didn't match any real field name —
   // neither exists on the schema — so this always evaluated to 0.
