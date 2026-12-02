@@ -320,7 +320,7 @@ export default function AdsBroadcast() {
   const openEditAd = (ad: any) => {
     setEditingAdId(ad._id || ad.id);
     setAdFormData({
-      name: ad.ad_name || '', city: 'all', audience: 'all',
+      name: ad.ad_name || '', city: ad.target_city || 'ALL', targetCity: ad.target_city || 'ALL', audience: 'all',
       startDate: ad.start_date ? new Date(ad.start_date).toISOString().slice(0, 10) : '',
       endDate: ad.expiry_date ? new Date(ad.expiry_date).toISOString().slice(0, 10) : '',
       untilPaused: false,
