@@ -351,7 +351,7 @@ export default function Events() {
       return raw.map((e: any) => ({
         ...e,
         title:         e.title || e.venue_name || e.event_name || '',
-        genre:         Array.isArray(e.genre) ? e.genre : (typeof e.genre === 'string' && e.genre.startsWith('[') ? (() => { try { return JSON.parse(e.genre); } catch(x) { return []; } })() : (e.genre ? [e.genre] : [])),
+        genre:         [...new Set(Array.isArray(e.genre) ? e.genre : (typeof e.genre === 'string' && e.genre.startsWith('[') ? (() => { try { return JSON.parse(e.genre); } catch(x) { return []; } })() : (e.genre ? [e.genre] : [])))],
         city:          (typeof e.city_id === 'object' && e.city_id) ? (e.city_id.city_name || '') : (e.city || ''),
         date:          e.date || e.start_date || '',
         // venue_image is the backend field name — map to poster_url so all
