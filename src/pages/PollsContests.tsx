@@ -1038,9 +1038,7 @@ export default function PollsContests() {
                 <div className="relative">
                   <select value={editingPoll.city || 'ALL'} onChange={(e) => setEditingPoll({ ...editingPoll, city: e.target.value })}
                     className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary/50 appearance-none">
-                    <option value="ALL">All Cities</option>
                     {cityOptions.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-                    {(Array.isArray(cities) ? cities : []).map((c: any) => <option key={c._id} value={c.city_name}>{c.city_name}</option>)}
                   </select>
                   <ChevronRight className="w-4 h-4 absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground rotate-90 pointer-events-none" />
                 </div>
