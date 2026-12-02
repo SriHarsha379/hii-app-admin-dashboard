@@ -1063,8 +1063,8 @@ export default function Clubs() {
                                 {activateMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Power className="w-4 h-4" />}
                               </button>
                             )}
-                            {/* Delete venue — show for deactivated clubs too */}
-                            {(!isActive || venueId) && (
+                            {/* Delete venue — show always */}
+                            {(venueId || club._id) && (
                               <button
                                 title="Delete venue"
                                 disabled={deleteVenueMutation.isPending}
