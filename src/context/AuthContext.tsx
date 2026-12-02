@@ -8,6 +8,7 @@ interface User {
   organisation?: string;
   vendorId?: string;
   avatar?: string;
+  phone_number?: string;
 }
 
 interface AuthContextType {
