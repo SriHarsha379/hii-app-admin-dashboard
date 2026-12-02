@@ -140,7 +140,7 @@ export default function Dashboard() {
 
   const now = new Date();
   const activeEvents = eventList.filter((e: any) => !e.status || e.status === 'ACTIVE' || e.status === 'LIVE' || e.status === 'UPCOMING').length;
-  const pastEvents = eventList.filter((e: any) => e.status === 'COMPLETED' || e.status === 'PAST' || (e.date && new Date(e.date) < now)).length;
+  const pastEvents = eventList.filter((e: any) => e.status === 'COMPLETED' || e.status === 'PAST' || ((e.start_date || e.date) && new Date(e.start_date || e.date) < now)).length;
   // "active" = the real `is_active` field on the User model. The previous
   // check (`last_active` / `isActive`) didn't match any real field name —
   // neither exists on the schema — so this always evaluated to 0.
