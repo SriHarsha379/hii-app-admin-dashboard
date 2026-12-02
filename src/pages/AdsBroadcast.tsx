@@ -120,6 +120,7 @@ export default function AdsBroadcast() {
   const [adFormData, setAdFormData] = useState({
     name: '',
     city: 'all',
+    targetCity: 'ALL',
     audience: 'all',
     startDate: '',
     endDate: '',
@@ -227,6 +228,7 @@ export default function AdsBroadcast() {
       if (adFormData.startDate) body.append('start_date', adFormData.startDate);
       body.append('expiry_date', expiryDate);
       if (adFormData.linkUrl) body.append('link_url', adFormData.linkUrl);
+      body.append('target_city', adFormData.targetCity || 'ALL');
 
       const res = await fetch(`${API_BASE}/ads/create`, {
         method: 'POST',
@@ -280,6 +282,7 @@ export default function AdsBroadcast() {
       body.append('ad_name', adFormData.name || '');
       body.append('start_date', adFormData.startDate || '');
       body.append('link_url', adFormData.linkUrl || '');
+      body.append('target_city', adFormData.targetCity || 'ALL');
 
       const res = await fetch(`${API_BASE}/ads/update/${editingAdId}`, {
         method: 'POST',
@@ -461,7 +464,8 @@ export default function AdsBroadcast() {
   const filteredAds = (Array.isArray(ads) ? ads : []).filter((ad: any) => {
     const isExpired = ad.expiry_date ? new Date(ad.expiry_date).getTime() < Date.now() : false;
     const status = isExpired ? 'EXPIRED' : 'ACTIVE';
-    return filterAdStatus === 'ALL' || status === filterAdStatus;
+    const cityMatch = filterAdCity === 'ALL' || !ad.target_city || ad.target_city === 'ALL' || ad.target_city === filterAdCity;
+    return (filterAdStatus === 'ALL' || status === filterAdStatus) && cityMatch;
   });
 
   const featuredEventsList = Array.isArray(events) ? events : [];
@@ -1158,8 +1162,8 @@ export default function AdsBroadcast() {
                         <div className="space-y-4 group/field">
                           <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Select City</label>
                           <select
-                            value={adFormData.city}
-                            onChange={(e) => setAdFormData({ ...adFormData, city: e.target.value })}
+                            value={adFormData.targetCity}
+                            onChange={(e) => setAdFormData({ ...adFormData, targetCity: e.target.value, city: e.target.value })}
                             className="w-full bg-[#09090B] border border-white/5 rounded-[24px] px-8 py-6 text-sm text-white focus:outline-none focus:border-primary/50 transition-all hover:border-white/10 appearance-none font-medium"
                           >
                             <option value="all">All Cities</option>
