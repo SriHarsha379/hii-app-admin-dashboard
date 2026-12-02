@@ -574,11 +574,14 @@ export default function Clubs() {
 
   // NEW: Delete venue
   const deleteVenueMutation = useMutation({
-    mutationFn: async (venueId: string) => {
-      const res = await fetch(`${API_BASE}/venue/delete_venue/${venueId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-      const json = await res.json().catch(() => ({}));
-      if (!res.ok || json?.success === false) throw new Error(json?.message || 'Failed to delete venue');
-      return json;
+    mutationFn: async (deleteId: string) => {
+      const venueRes = await fetch(`${API_BASE}/venue/delete_venue/${deleteId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      const venueJson = await venueRes.json().catch(() => ({}));
+      if (venueRes.ok && venueJson?.success !== false) return venueJson;
+      const adminRes = await fetch(`${API_BASE}/auth/delete_organiser/${deleteId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      const adminJson = await adminRes.json().catch(() => ({}));
+      if (!adminRes.ok || adminJson?.success === false) throw new Error(adminJson?.message || 'Failed to delete');
+      return adminJson;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['clubs'] });
