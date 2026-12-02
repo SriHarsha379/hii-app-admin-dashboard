@@ -1068,7 +1068,7 @@ export default function Clubs() {
                               <button
                                 title="Delete venue"
                                 disabled={deleteVenueMutation.isPending}
-                                onClick={() => { if (!confirm(`Delete venue for "${club.name}"? This cannot be undone.`)) return; deleteVenueMutation.mutate(venueId); }}
+                                onClick={() => { if (!venueId && !club._id) return; if (!confirm(`Delete "${club.name}"? This cannot be undone.`)) return; deleteVenueMutation.mutate(venueId || club._id); }}
                                 className="p-2 rounded-lg hover:bg-red-500/10 text-muted-foreground hover:text-red-400 transition-colors disabled:opacity-40"
                               >
                                 {deleteVenueMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
