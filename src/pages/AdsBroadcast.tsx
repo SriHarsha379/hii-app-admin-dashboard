@@ -464,7 +464,7 @@ export default function AdsBroadcast() {
   const filteredAds = (Array.isArray(ads) ? ads : []).filter((ad: any) => {
     const isExpired = ad.expiry_date ? new Date(ad.expiry_date).getTime() < Date.now() : false;
     const status = isExpired ? 'EXPIRED' : 'ACTIVE';
-    const cityMatch = filterAdCity === 'ALL' || !ad.target_city || ad.target_city === 'ALL' || ad.target_city === filterAdCity;
+    const cityMatch = filterAdCity === 'ALL' || ad.target_city === filterAdCity;
     return (filterAdStatus === 'ALL' || status === filterAdStatus) && cityMatch;
   });
 
