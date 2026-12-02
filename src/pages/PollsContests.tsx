@@ -766,9 +766,6 @@ export default function PollsContests() {
                       {cityOptions.map((c) => (
                         <option key={c.value} value={c.value}>{c.label}</option>
                       ))}
-                      {(Array.isArray(cities) ? cities : []).slice().sort((a: any, b: any) => (a.city_name || '').localeCompare(b.city_name || '')).map((c: any) => (
-                        <option key={c._id} value={c.city_name}>{c.city_name}</option>
-                      ))}
                     </select>
                     <ChevronRight className="w-4 h-4 absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground rotate-90 pointer-events-none" />
                   </div>
@@ -868,9 +865,6 @@ export default function PollsContests() {
                       <option value="ALL">All Cities</option>
                       {cityOptions.map((c) => (
                         <option key={c.value} value={c.value}>{c.label}</option>
-                      ))}
-                      {(Array.isArray(cities) ? cities : []).slice().sort((a: any, b: any) => (a.city_name || '').localeCompare(b.city_name || '')).map((c: any) => (
-                        <option key={c._id} value={c.city_name}>{c.city_name}</option>
                       ))}
                     </select>
                     <ChevronRight className="w-4 h-4 absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground rotate-90 pointer-events-none" />
