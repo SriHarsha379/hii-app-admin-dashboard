@@ -213,6 +213,18 @@ export default function ClubOnboarding() {
     ...initialForm,
   });
 
+  // ✅ Prefill from signup data
+  React.useEffect(() => {
+    if (user) {
+      setVenueFormData(prev => ({
+        ...prev,
+        name: prev.name || user.name || '',
+        email: prev.email || user.email || '',
+        phone: prev.phone || user.phone_number || '',
+      }));
+    }
+  }, [user]);
+
   const emailChangedSinceVerify = emailVerified && venueFormData.email !== verifiedEmail;
 
   // Live "claim this instead" check — matches against real vendor names as

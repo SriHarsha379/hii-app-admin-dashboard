@@ -124,12 +124,20 @@ export default function EventAdminOnboarding() {
 
   const [formData, setFormData] = useState(() => ({
     ...INITIAL_DATA,
-    // FIXED: was pre-filling fullName/email/companyName from the logged-in
-    // admin's own login identity — same issue fixed on the Club
-    // registration wizard. This account was very likely created by Super
-    // Admin with a placeholder identity, not the real organiser's actual
-    // details, so pre-filling with it is actively misleading.
+    // ✅ Prefill from signup data — user self-registered so this is their real data
   }));
+
+  // Prefill form from user object after mount
+  React.useEffect(() => {
+    if (user) {
+      setFormData(prev => ({
+        ...prev,
+        fullName: prev.fullName || user.name || '',
+        email: prev.email || user.email || '',
+        phone: prev.phone || user.phone_number || '',
+      }));
+    }
+  }, [user]);
 
   // ── Email OTP verification ────────────────────────────────────────────────
   // NEW: was entirely missing on this form — anyone could register without
