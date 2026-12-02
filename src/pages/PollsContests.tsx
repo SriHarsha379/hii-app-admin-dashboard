@@ -762,7 +762,6 @@ export default function PollsContests() {
                       onChange={(e) => setNewPoll({ ...newPoll, city: e.target.value })}
                       className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary/50 appearance-none"
                     >
-                      <option value="ALL">All Cities</option>
                       {cityOptions.map((c) => (
                         <option key={c.value} value={c.value}>{c.label}</option>
                       ))}
@@ -862,7 +861,6 @@ export default function PollsContests() {
                       onChange={(e) => setNewContest({ ...newContest, city: e.target.value })}
                       className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:ring-1 focus:ring-primary/50 appearance-none"
                     >
-                      <option value="ALL">All Cities</option>
                       {cityOptions.map((c) => (
                         <option key={c.value} value={c.value}>{c.label}</option>
                       ))}
