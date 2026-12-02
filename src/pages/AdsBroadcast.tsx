@@ -143,6 +143,7 @@ export default function AdsBroadcast() {
   const [selectedAd, setSelectedAd] = useState<any>(null);
   const [selectedAdAnalytics, setSelectedAdAnalytics] = useState<any>(null);
   const [filterCity, setFilterCity] = useState('ALL');
+  const [filterAdCity, setFilterAdCity] = useState('ALL');
 
   const [isFeaturingEvent, setIsFeaturingEvent] = useState(false);
   const [featureEventData, setFeatureEventData] = useState({
@@ -604,12 +605,16 @@ export default function AdsBroadcast() {
                 <div className="flex items-center gap-4">
                   <FilterPanel>
                     <div className="space-y-1">
-                      {/* Ads have no city-targeting field on the backend yet
-                          (see the note in the Create Campaign > Targeting
-                          section), so a city filter here would never match
-                          anything real. Filtering by status uses actual
-                          stored data instead. */}
-                      <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Filter Status</label>
+                      <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">City</label>
+                      <FilterDropdown
+                        value={filterAdCity}
+                        onChange={setFilterAdCity}
+                        options={[
+                          { label: 'All Cities', value: 'ALL' },
+                          ...((Array.isArray(cities) ? cities : []).slice().sort((a: any, b: any) => (a.city_name || '').localeCompare(b.city_name || '')).map((c: any) => ({ label: c.city_name, value: c.city_name }))),
+                        ]}
+                      />
+                      <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mt-2">Filter Status</label>
                       <FilterDropdown
                         value={filterAdStatus}
                         onChange={setFilterAdStatus}
