@@ -1565,7 +1565,11 @@ export default function Clubs() {
                                             value={item.openTime || '22:00'}
                                             onChange={e => {
                                               const nh = [...workingHours];
-                                              nh[index] = { ...nh[index], openTime: e.target.value, time: `${e.target.value} - ${nh[index].closeTime || '04:00'}` };
+                                              const newTime = `${e.target.value} - ${nh[index].closeTime || '04:00'}`;
+                                              nh[index] = { ...nh[index], openTime: e.target.value, time: newTime };
+                                              if (index === 0) {
+                                                nh.forEach((h, i) => { if (i !== 0) nh[i] = { ...h, openTime: e.target.value, time: newTime, active: true }; });
+                                              }
                                               setWorkingHours(nh);
                                             }}
                                             className="w-full bg-[#0c0c10] border border-white/[0.07] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-primary/40 transition-all [color-scheme:dark]"
@@ -1578,7 +1582,11 @@ export default function Clubs() {
                                             value={item.closeTime || '04:00'}
                                             onChange={e => {
                                               const nh = [...workingHours];
-                                              nh[index] = { ...nh[index], closeTime: e.target.value, time: `${nh[index].openTime || '22:00'} - ${e.target.value}` };
+                                              const newTime = `${nh[index].openTime || '22:00'} - ${e.target.value}`;
+                                              nh[index] = { ...nh[index], closeTime: e.target.value, time: newTime };
+                                              if (index === 0) {
+                                                nh.forEach((h, i) => { if (i !== 0) nh[i] = { ...h, closeTime: e.target.value, time: newTime, active: true }; });
+                                              }
                                               setWorkingHours(nh);
                                             }}
                                             className="w-full bg-[#0c0c10] border border-white/[0.07] rounded-xl px-3 py-2 text-sm text-white focus:outline-none focus:border-primary/40 transition-all [color-scheme:dark]"
