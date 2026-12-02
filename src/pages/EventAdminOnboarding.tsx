@@ -664,18 +664,23 @@ export default function EventAdminOnboarding() {
 
           <FormSection title="Event Categories" icon={<Zap className="w-4 h-4" />}>
             <div className="flex flex-wrap gap-5">
-              {formData.categories.map(cat => (
-                <button
-                  key={cat}
-                  onClick={() => handleCategoryToggle(cat)}
-                  disabled={!isEditing}
-                  className="px-8 py-4 rounded-[20px] text-[11px] font-black uppercase tracking-widest transition-all border bg-primary text-white border-primary shadow-[0_10px_30px_rgba(255,45,154,0.3)] active:scale-95"
-                >
-                  {cat}
-                </button>
-              ))}
+              {formData.categories.map(cat => {
+                const catName = Array.isArray(eventCategories)
+                  ? (eventCategories.find((c: any) => c._id === cat)?.category_name || cat)
+                  : cat;
+                return (
+                  <button
+                    key={cat}
+                    onClick={() => handleCategoryToggle(cat)}
+                    disabled={!isEditing}
+                    className="px-8 py-4 rounded-[20px] text-[11px] font-black uppercase tracking-widest transition-all border bg-primary text-white border-primary shadow-[0_10px_30px_rgba(255,45,154,0.3)] active:scale-95"
+                  >
+                    {catName}
+                  </button>
+                );
+              })}
               {(Array.isArray(eventCategories) ? eventCategories.map((c: any) => c.category_name) : ['Nightlife', 'Concerts', 'Festivals', 'Corporate Events', 'Weddings', 'Exhibitions', 'Artist Management'])
-                .filter(c => !formData.categories.includes(c))
+                .filter((c: any) => !formData.categories.includes(eventCategories?.find((ec: any) => ec.category_name === c)?._id || c))
                 .map(cat => (
                   <button
                     key={cat}
