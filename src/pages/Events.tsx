@@ -374,6 +374,33 @@ export default function Events() {
     if (match) setSelectedEvent(match);
   }, [searchParams, events]);
 
+  // ✅ Pending events for approval
+  const { data: pendingEvents, refetch: refetchPending } = useQuery({
+    queryKey: ['pendingEvents'],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/events/pending`, { headers: { Authorization: `Bearer ${token}` } });
+      const json = await res.json();
+      return Array.isArray(json.data) ? json.data : [];
+    },
+  });
+
+  const approveEventMutation = useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: string }) => {
+      const res = await fetch(`${API_BASE}/events/approve/${id}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json();
+      if (!res.ok || json?.success === false) throw new Error(json?.message || 'Failed');
+      return json;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      refetchPending();
+    },
+  });
+
   const { data: cities } = useQuery({
     queryKey: ['cities'],
     queryFn: async () => {
@@ -890,6 +917,38 @@ export default function Events() {
             </FilterPanel>
           </div>
         </div>
+
+        {/* ✅ Pending Events Approval Section */}
+        {pendingEvents && pendingEvents.length > 0 && (
+          <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.03] p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
+              <h3 className="text-sm font-black text-amber-400 uppercase tracking-widest">Pending Approval ({pendingEvents.length})</h3>
+            </div>
+            <div className="space-y-3">
+              {pendingEvents.map((event: any) => (
+                <div key={event._id} className="flex items-center justify-between gap-4 bg-white/[0.02] border border-white/5 rounded-xl px-4 py-3">
+                  <div>
+                    <p className="text-sm font-bold text-white">{event.venue_name || event.title || 'Untitled'}</p>
+                    <p className="text-[11px] text-muted-foreground">{event.vendor_id?.name || ''} · {event.start_date ? new Date(event.start_date).toLocaleDateString() : ''}</p>
+                  </div>
+                  <div className="flex gap-2 shrink-0">
+                    <button
+                      onClick={() => approveEventMutation.mutate({ id: event._id, action: 'approve' })}
+                      disabled={approveEventMutation.isPending}
+                      className="px-3 py-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-[10px] font-black uppercase hover:bg-emerald-500/20 transition-all"
+                    >Approve</button>
+                    <button
+                      onClick={() => approveEventMutation.mutate({ id: event._id, action: 'reject' })}
+                      disabled={approveEventMutation.isPending}
+                      className="px-3 py-1.5 rounded-lg bg-red-500/10 text-red-400 border border-red-500/20 text-[10px] font-black uppercase hover:bg-red-500/20 transition-all"
+                    >Reject</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Grid view */}
         {viewMode === 'grid' ? (
