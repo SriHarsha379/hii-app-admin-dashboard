@@ -367,7 +367,7 @@ export default function Clubs() {
       if (!isEditingVenue && vendorId) body.append('vendor_id', vendorId);
       if (venuePortraitFile) body.append('venue_image', venuePortraitFile);
       venueLandscapeFiles.forEach(f => { if (f) body.append('gallery_images', f); });
-      const url    = isEditingVenue && selectedClub ? `${API_BASE}/venue/update_venue/${selectedClub._id}` : `${API_BASE}/venue/create_venue`;
+      const url    = isEditingVenue && selectedClub ? `${API_BASE}/venue/update_venue/${selectedClub.venue_id || selectedClub._id}` : `${API_BASE}/venue/create_venue`;
       const method = isEditingVenue && selectedClub ? 'PUT' : 'POST';
       const res = await fetch(url, { method, headers: { Authorization: `Bearer ${token}` }, body });
       const json = await res.json().catch(() => ({}));
