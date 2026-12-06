@@ -606,10 +606,9 @@ export default function Clubs() {
     return venue ? { ...club, ...venue, _id: club._id, vendor_id: club._id, venue_id: venue._id } : club;
   };
 
-  const clubData = Array.isArray(clubs) ? clubs.find((c: any) => 
-    (user?.organisation && c.name === user?.organisation) ||
-    (user?.email && c.email === user?.email) ||
-    (user?.name && c.name === user?.name)
+  const clubData = Array.isArray(clubs) ? (
+    clubs.find((c: any) => user?.organisation && c.name === user?.organisation) ||
+    clubs.find((c: any) => user?.email && c.email === user?.email)
   ) : null;
 
   const clubEvents = Array.isArray(events)
