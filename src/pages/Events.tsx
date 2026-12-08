@@ -653,7 +653,9 @@ export default function Events() {
     else if (filterStatus === 'PAST')      matchesStatus = e.status === 'COMPLETED';
     else if (filterStatus !== 'ALL')       matchesStatus = e.status === filterStatus;
     const matchesCity = filterCity === 'ALL' || (e.city || '').toLowerCase() === filterCity.toLowerCase();
-    return matchesSearch && matchesStatus && matchesCity;
+    // Club Admin only sees their own events
+    const matchesOrg = (user?.role !== 'CLUB_ADMIN') || (e.vendor_id?.name === user?.organisation || e.vendor_id === ownVendor?._id || e.vendor_id === ownVendor?.id);
+    return matchesSearch && matchesStatus && matchesCity && matchesOrg;
   }).sort((a: any, b: any) => {
     let aValue = a[sortField];
     let bValue = b[sortField];
@@ -1645,7 +1647,7 @@ export default function Events() {
                           ) : (
                             <div className="relative">
                               
-                              <SingleSelectDropdown value={eventFormData.vendor_id || eventFormData.venue_id} onChange={(vendorId) => setEventFormData({ ...eventFormData, vendor_id: vendorId, venue_id: vendorId })} options={vendorList.map((v: any) => ({ label: v.name, value: v._id || v.id }))} placeholder="Select organiser / venue..." />
+                              <SingleSelectDropdown value={eventFormData.vendor_id || eventFormData.venue_id} onChange={(vendorId) => setEventFormData({ ...eventFormData, vendor_id: vendorId, venue_id: vendorId })} options={(isEventAdmin || user?.role === "CLUB_ADMIN" ? vendorList.filter((v: any) => v.name === user?.organisation) : vendorList).map((v: any) => ({ label: v.name, value: v._id || v.id }))} placeholder="Select organiser / venue..." />
                             </div>
                           )}
                         </div>
