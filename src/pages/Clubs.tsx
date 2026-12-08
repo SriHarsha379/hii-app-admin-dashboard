@@ -139,6 +139,222 @@ function RejectModal({ open, clubName, onConfirm, onCancel, isPending }: {
 }
 
 
+
+const eventImgUrl = (f?: string | null) => !f ? '' : (/^https?:\/\//i.test(f) ? f : `${UPLOADS_BASE}/${f}`);
+const statusColors: any = {
+  ACTIVE:    'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  PAST:      'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
+  CANCELLED: 'bg-red-500/10 text-red-400 border-red-500/20',
+  UPCOMING:  'bg-blue-500/10 text-blue-400 border-blue-500/20',
+  LIVE:      'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+const eventId   = (e: any) => e?._id || e?.id || '';
+const statusLabel = (e: any) => {
+  if (e.status === 'LIVE' || e.status === 'UPCOMING') return 'ACTIVE';
+  if (e.status === 'COMPLETED') return 'PAST';
+  return e.status || 'ACTIVE';
+};
+
+// ─── ImageUploadZone ──────────────────────────────────────────────────────────
+function ImageUploadZone({
+  label, hint, value, onChange, onFileChange, aspect,
+}: { label: string; hint: string; value: string; onChange: (url: string) => void; onFileChange: (file: File | null) => void; aspect: string }) {
+  const inputRef   = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState('');
+  const prevUrlRef = useRef<string>('');
+
+  const handleFile = (file: File) => {
+    setError('');
+    // ISSUE 15 FIX: revoke previous blob URL before creating a new one
+    if (prevUrlRef.current?.startsWith('blob:')) {
+      URL.revokeObjectURL(prevUrlRef.current);
+    }
+    const url = URL.createObjectURL(file);
+    prevUrlRef.current = url;
+    onFileChange(file);
+    onChange(url);
+  };
+
+  return (
+    <div className="space-y-3">
+      <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 block">{label}</label>
+      <div
+        className={cn(aspect, 'w-full rounded-[40px] bg-[#09090B] border-2 border-dashed border-white/5 flex flex-col items-center justify-center gap-4 cursor-pointer hover:bg-white/[0.04] hover:border-primary/30 transition-all group relative overflow-hidden')}
+        onClick={() => inputRef.current?.click()}
+        onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
+        onDragOver={(e) => e.preventDefault()}
+      >
+        {value && (
+          <>
+            <img src={(/^https?:\/\//i.test(value) || value.startsWith('blob:')) ? value : `${UPLOADS_BASE}/${value}`} alt="" className="absolute inset-0 w-full h-full object-cover" />
+            <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <span className="text-[11px] font-black uppercase text-white tracking-[0.2em]">Change Image</span>
+            </div>
+          </>
+        )}
+        {!value && (
+          <>
+            <div className="w-16 h-16 rounded-[24px] bg-white/5 border border-white/10 flex items-center justify-center group-hover:bg-primary/20 transition-all relative z-10 shadow-2xl">
+              <Upload className="w-8 h-8 text-white/20 group-hover:text-primary transition-colors" />
+            </div>
+            <div className="space-y-2 text-center relative z-10">
+              <span className="text-[11px] font-black uppercase text-white/40 tracking-[0.2em] block">Upload Image</span>
+              <span className="text-[9px] font-bold text-white/10 uppercase tracking-widest">{hint}</span>
+            </div>
+          </>
+        )}
+        <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+      </div>
+      {error && <p className="text-[10px] text-red-400 font-bold ml-2">{error}</p>}
+    </div>
+  );
+}
+
+// ─── GalleryUploadZone ────────────────────────────────────────────────────────
+// FIXED: same pre-upload problem as ImageUploadZone — now holds raw Files
+// via onFilesChange for direct multipart submission, using local preview URLs.
+function GalleryUploadZone({ urls, onChange, onFilesChange, onRemove }: { urls: string[]; onChange: (u: string[]) => void; onFilesChange: (i: number, f: File) => void; onRemove?: (i: number) => void }) {
+  const handleFile = (index: number, file: File) => {
+    onFilesChange(index, file);
+    const next = [...urls]; next[index] = URL.createObjectURL(file); onChange(next);
+  };
+  return (
+    <div className="space-y-3">
+      <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 block">Gallery Preview</label>
+      <div className="grid grid-cols-2 gap-4">
+        {[0, 1, 2, 3].map((i) => {
+          const ref = React.createRef<HTMLInputElement>();
+          return (
+            <div key={i} className="aspect-square rounded-3xl bg-[#09090B] border border-white/5 flex items-center justify-center hover:bg-white/5 transition-colors cursor-pointer group relative overflow-hidden" onClick={() => ref.current?.click()}>
+              {urls[i] ? (
+                <>
+                  <img src={(/^https?:\/\//i.test(urls[i]) || urls[i].startsWith('blob:')) ? urls[i] : `${UPLOADS_BASE}/${urls[i]}`} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                  <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-3">
+                    <Upload className="w-5 h-5 text-white" />
+                    {onRemove && (
+                      <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(i); }}
+                        className="w-7 h-7 rounded-full bg-red-500/80 flex items-center justify-center hover:bg-red-500 transition-all">
+                        <X className="w-4 h-4 text-white" />
+                      </button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <Plus className="w-6 h-6 text-white/10 group-hover:text-primary transition-colors" />
+              )}
+              <input ref={ref} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) handleFile(i, f); }} />
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// ─── Confirm Delete Dialog ────────────────────────────────────────────────────
+function DeleteConfirmDialog({ event, onConfirm, onCancel, isDeleting }: { event: any; onConfirm: () => void; onCancel: () => void; isDeleting: boolean }) {
+  return (
+    <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+      <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="glass-card w-full max-w-md rounded-3xl border border-red-500/20 overflow-hidden shadow-2xl p-8 space-y-6">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-red-400 shrink-0">
+            <AlertTriangle className="w-6 h-6" />
+          </div>
+          <div>
+            <h3 className="text-base font-black text-white uppercase tracking-tight">Delete Event</h3>
+            <p className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">This action cannot be undone</p>
+          </div>
+        </div>
+        <p className="text-sm text-white/60 leading-relaxed">
+          Are you sure you want to delete <span className="text-white font-bold">"{event.title}"</span>? This will permanently remove it from the database.
+        </p>
+        <div className="flex items-center gap-3">
+          <button onClick={onCancel} className="flex-1 py-3.5 rounded-2xl bg-white/5 border border-white/10 text-[11px] font-black uppercase tracking-widest text-white/60 hover:text-white hover:bg-white/10 transition-all">
+            Cancel
+          </button>
+          <button onClick={onConfirm} disabled={isDeleting} className="flex-1 py-3.5 rounded-2xl bg-red-500/20 border border-red-500/30 text-[11px] font-black uppercase tracking-widest text-red-400 hover:bg-red-500/30 transition-all flex items-center justify-center gap-2 disabled:opacity-50">
+            {isDeleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+            {isDeleting ? 'Deleting…' : 'Delete Event'}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
+
+// ─── Row Actions Menu ─────────────────────────────────────────────────────────
+function RowActionsMenu({ event, onEdit, onDelete, onPreview, onAnalytics, showAnalyticsBtn }: {
+  event: any; onEdit: () => void; onDelete: () => void;
+  onPreview: () => void; onAnalytics: () => void; showAnalyticsBtn: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
+  const btnRef = useRef<HTMLButtonElement>(null);
+
+  React.useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      if (btnRef.current && btnRef.current.contains(e.target as Node)) return;
+      setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  const handleOpen = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (btnRef.current) {
+      const r = btnRef.current.getBoundingClientRect();
+      setMenuPos({ top: r.bottom + 4, right: window.innerWidth - r.right });
+    }
+    setOpen(v => !v);
+  };
+
+  return (
+    <div className="relative" onClick={e => e.stopPropagation()}>
+      <button
+        ref={btnRef}
+        onClick={handleOpen}
+        className="p-2 rounded-lg hover:bg-white/10 text-muted-foreground hover:text-white transition-colors"
+      >
+        <MoreHorizontal className="w-4 h-4" />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95, y: -4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.95, y: -4 }}
+            transition={{ duration: 0.1 }}
+            style={{ position: "absolute", top: "100%", right: 0, zIndex: 9999 }}
+            className="w-44 bg-[#09090B] border border-white/10 rounded-2xl shadow-2xl overflow-hidden py-1"
+            onMouseDown={e => e.stopPropagation()}
+          >
+            <button onClick={(e) => { e.stopPropagation(); setOpen(false); onPreview(); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold text-white/60 hover:text-white hover:bg-white/5 transition-all text-left">
+              <Eye className="w-3.5 h-3.5" /> Preview
+            </button>
+            <button onClick={(e) => { e.stopPropagation(); setOpen(false); onEdit(); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold text-white/60 hover:text-white hover:bg-white/5 transition-all text-left">
+              <Edit2 className="w-3.5 h-3.5" /> Edit
+            </button>
+            {showAnalyticsBtn && (
+              <button onClick={(e) => { e.stopPropagation(); setOpen(false); onAnalytics(); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold text-white/60 hover:text-white hover:bg-white/5 transition-all text-left">
+                <BarChart2 className="w-3.5 h-3.5" /> Analytics
+              </button>
+            )}
+            <div className="h-px bg-white/5 my-1" />
+            <button onClick={(e) => { e.stopPropagation(); setOpen(false); onDelete(); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold text-red-400 hover:bg-red-500/10 transition-all text-left">
+              <Trash2 className="w-3.5 h-3.5" /> Delete
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+// ─── Main Component ───────────────────────────────────────────────────────────
 export default function Clubs() {
   const { token, user } = useAuth();
   const navigate = useNavigate();
