@@ -4,7 +4,7 @@ import { Star, useQuery, useMutation, useQueryClient } from '@tanstack/react-que
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  Plus, Search, Users, CheckCircle2, Clock, XCircle, Calendar,
+  Plus, Search, Users, User, CheckCircle2, Clock, XCircle, Calendar,
   Zap, FileText, ChevronRight, Shield, Activity, ShieldCheck, Eye,
   Loader2, Check, Info, Image, Star, MapPin, Building2, Phone, Globe,
   Fingerprint, Download, ChevronLeft, X, Wallet, Edit2, Trash2,
