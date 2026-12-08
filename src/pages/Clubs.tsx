@@ -4,7 +4,7 @@ import { Star, useQuery, useMutation, useQueryClient } from '@tanstack/react-que
 import { useNavigate, useOutletContext, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  Plus, Search, Users, User, CheckCircle2, Clock, XCircle, Calendar,
+  Plus, Search, Users, User, CheckCircle2, Clock, XCircle, Calendar, Link as LinkIcon,
   Zap, FileText, ChevronRight, Shield, Activity, ShieldCheck, Eye,
   Loader2, Check, Info, Image, Star, MapPin, Building2, Phone, Globe,
   Fingerprint, Download, ChevronLeft, X, Wallet, Edit2, Trash2,
@@ -24,6 +24,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import ClubProfilePreview from '../components/ClubProfilePreview';
 import EventProfilePreview from '../components/EventProfilePreview';
 import { FeatureClubModal } from '../components/FeatureClubModal';
+import { FeatureEventModal } from '../components/FeatureEventModal';
 import { API_BASE } from '../lib/apiConfig';
 
 const UPLOADS_BASE = 'https://hii.life/app/server/uploads';
@@ -413,12 +414,15 @@ export default function Clubs() {
     title: '', city: '', venue_id: '', genre: [], event_type: [],
     date: '', start_time: '', end_time: '', description: '',
     address: '', latitude: '', longitude: '',
-    poster_url: '', landscape_urls: [''], ticketing_link: '',
+    poster_url: '', landscape_url: '', landscape_urls: [''], gallery_urls: [''], ticketing_link: '',
   });
   const [posterFile, setPosterFile]       = useState<File | null>(null);
   const [posterPreview, setPosterPreview] = useState('');
   const [bannerFile, setBannerFile]       = useState<File | null>(null);
   const [bannerPreview, setBannerPreview] = useState('');
+  const [landscapeFile, setLandscapeFile] = useState<File | null>(null);
+  const [landscapePreview, setLandscapePreview] = useState('');
+  const [galleryFiles, setGalleryFiles] = useState<(File | null)[]>([]);
   const posterInputRef = useRef<HTMLInputElement>(null);
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
@@ -455,7 +459,7 @@ export default function Clubs() {
   // ── Form resets ────────────────────────────────────────────────────────
   const resetEventForm = () => {
     setEventFormData({ title: '', city: '', venue_id: '', genre: [], event_type: [], date: '', start_time: '', end_time: '', description: '', poster_url: '', landscape_urls: [''], ticketing_link: '' });
-    setPosterFile(null); setPosterPreview(''); setBannerFile(null); setBannerPreview('');
+    setPosterFile(null); setPosterPreview(''); setBannerFile(null); setBannerPreview(''); setLandscapeFile(null); setLandscapePreview(''); setGalleryFiles([]);
     setCreationStep(1); setIsEditingEvent(false);
   };
   const resetVenueForm = () => {
@@ -663,30 +667,8 @@ export default function Clubs() {
     },
   });
 
-  const { data: cities } = useQuery({
-    queryKey: ['cities'],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/city/get_all_cities`, { headers: { Authorization: `Bearer ${token}` } });
-      const json = await res.json(); return json.data ?? [];
-    },
-  });
 
-  const { data: genres } = useQuery({
-    queryKey: ['genres'],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/genre/get_all_genres`, { headers: { Authorization: `Bearer ${token}` } });
-      const json = await res.json(); return json.data ?? [];
-    },
-  });
 
-  const { data: eventTypes } = useQuery({
-    queryKey: ['eventTypes'],
-    queryFn: async () => {
-      const res = await fetch(`${API_BASE}/category/get_category`, { headers: { Authorization: `Bearer ${token}` } });
-      const json = await res.json(); const list = Array.isArray(json.data) ? json.data : [];
-      return list.filter((c: any) => c.category_type === 1);
-    },
-  });
 
   const { data: venueTypes } = useQuery({
     queryKey: ['venueTypes'],
@@ -708,9 +690,62 @@ export default function Clubs() {
   const vendorListForVenue = Array.isArray(vendorsForVenue) ? vendorsForVenue : [];
   const isClubAdmin = user?.role === 'CLUB_ADMIN';
   const ownVendorForVenue = isClubAdmin ? vendorListForVenue.find((v: any) => v.name === user?.organisation) : null;
+const approveEventMutation = useMutation({
+    mutationFn: async ({ id, action }: { id: string; action: string }) => {
+      const res = await fetch(`${API_BASE}/events/approve/${id}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action }),
+      });
+      const json = await res.json();
+      if (!res.ok || json?.success === false) throw new Error(json?.message || 'Failed');
+      return json;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      refetchPending();
+    },
+  });
+
+
+
+  // FIXED: there was no eventTypeRoute.js on the backend — "event types" are
+  // actually Category documents with category_type: 1 (2 = Venue), same
+  // fix applied in ManageFilters.tsx and ClubOnboarding.tsx.
+
+  const { data: vendors } = useQuery({
+    queryKey: ['mongo-vendors'],
+    queryFn: async () => {
+      const [vendorRes, venueRes] = await Promise.all([
+        fetch(`${API_BASE}/vendor/get_all_vendors`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE}/venue/get_all_venues`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      const vendorData = (await vendorRes.json()).data ?? [];
+      const allVenues = (await venueRes.json()).data ?? [];
+      const vendorIds = new Set(vendorData.map((v: any) => String(v._id || v.id)));
+      const orphanVenues = allVenues
+        .filter((v: any) => {
+          const vid = typeof v.vendor_id === 'object' ? v.vendor_id?._id : v.vendor_id;
+          return !vid || !vendorIds.has(String(vid));
+        })
+        .map((v: any) => ({ ...v, name: v.venue_name, _id: v._id }));
+      return [...vendorData, ...orphanVenues];
+    },
+  });
+
+  const vendorList   = Array.isArray(vendors) ? vendors : [];
+  const getVendorId  = (e: any) => { if (!e) return ''; if (typeof e.vendor_id === 'object') return e.vendor_id?._id || e.vendor_id?.id || ''; return e.vendor_id || e.venue_id || ''; };
+
+  // EVENT_ADMIN accounts should only ever create/edit events for their own
+  // organisation — previously the create form always started with a blank
+  // vendor picker and required manually finding + selecting themselves out
+  // of every vendor in the system, which is confusing and risks accidentally
+  // creating an event under someone else's account. Super/Normal Admin still
+  // get the full picker, since they manage on behalf of any vendor.
+
   const isEventAdmin = user?.role === 'EVENT_ADMIN';
-  const vendorList = Array.isArray(vendorsForVenue) ? vendorsForVenue : [];
   const ownVendor = isEventAdmin ? vendorList.find((v: any) => v.name === user?.organisation) : null;
+  const getVendorName = (id: string) => vendorList.find((v: any) => (v._id || v.id) === id)?.name || '';
 
   // ── Mutations ──────────────────────────────────────────────────────────
   const featureVenueMutation = useMutation({
@@ -1210,7 +1245,7 @@ export default function Clubs() {
                         <ImageUploadZone label="Main Banner (Landscape)" hint="Recommended: 1920×820 JPG/PNG" value={eventFormData.landscape_url} onChange={(url) => setEventFormData((prev: any) => ({ ...prev, landscape_url: url }))} onFileChange={setLandscapeFile} aspect="aspect-[21/9]" />
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
                           <ImageUploadZone label="Main Poster (Portrait)" hint="Recommended: 1080×1350 · Required" value={eventFormData.poster_url} onChange={(url) => setEventFormData((prev: any) => ({ ...prev, poster_url: url }))} onFileChange={setPosterFile} aspect="aspect-[4/5]" />
-                          <GalleryUploadZone urls={eventFormData.gallery_urls} onChange={(urls) => setEventFormData((prev: any) => ({ ...prev, gallery_urls: urls }))} onFilesChange={(i, f) => setGalleryFiles((prev) => { const next = [...prev]; next[i] = f; return next; })} onRemove={(i) => { const next = [...eventFormData.gallery_urls]; next[i] = ''; setEventFormData({ ...eventFormData, gallery_urls: next }); setGalleryFiles((prev) => { const nf = [...prev]; nf[i] = null; return nf; }); }} />
+                          <GalleryUploadZone urls={eventFormData.gallery_urls || []} onChange={(urls) => setEventFormData((prev: any) => ({ ...prev, gallery_urls: urls }))} onFilesChange={(i, f) => setGalleryFiles((prev) => { const next = [...prev]; next[i] = f; return next; })} onRemove={(i) => { const next = [...(eventFormData.gallery_urls || [])]; next[i] = ''; setEventFormData({ ...eventFormData, gallery_urls: next }); setGalleryFiles((prev) => { const nf = [...prev]; nf[i] = null; return nf; }); }} />
                         </div>
                       </div>
                     </FormSection>
