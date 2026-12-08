@@ -546,6 +546,8 @@ export default function Events() {
       setIsCreatingEvent(false); setEventFormData(blankForm); setCreationStep(1);
       success(isEditingEvent ? 'Event updated' : 'Event created', 'Changes saved successfully');
       setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]);
+      // Redirect Club Admin back to their dashboard after creating event
+      if (user?.role === 'CLUB_ADMIN') navigate('/clubs');
     },
   });
 
