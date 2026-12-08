@@ -1597,7 +1597,7 @@ export default function Events() {
                 </div>
               </div>
               {/* ✅ Close modal */}
-              <button onClick={() => { setIsCreatingEvent(false); setIsEditingEvent(false); setSubmitError(''); }} className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all text-muted-foreground hover:text-white">
+              <button onClick={() => { setIsCreatingEvent(false); setIsEditingEvent(false); setSubmitError(''); if (user?.role === 'CLUB_ADMIN') navigate('/clubs'); }} className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all text-muted-foreground hover:text-white">
                 <X className="w-6 h-6" />
               </button>
             </div>
@@ -1808,7 +1808,7 @@ export default function Events() {
             {/* Footer */}
             <div className="p-10 border-t border-white/5 bg-white/[0.02] flex items-center justify-between">
               <button
-                onClick={() => creationStep > 1 ? setCreationStep(creationStep - 1) : (setIsCreatingEvent(false), setIsEditingEvent(false))}
+                onClick={() => creationStep > 1 ? setCreationStep(creationStep - 1) : (setIsCreatingEvent(false), setIsEditingEvent(false), user?.role === 'CLUB_ADMIN' && navigate('/clubs'))}
                 className="px-10 py-5 rounded-[24px] bg-white/5 border border-white/10 text-[11px] font-black uppercase tracking-[0.2em] text-white/60 hover:text-white hover:bg-white/10 transition-all flex items-center gap-3"
               >
                 <ChevronLeft className="w-4 h-4" />
