@@ -369,7 +369,6 @@ export default function Events() {
   const [searchParams] = useSearchParams();
   useEffect(() => {
     if (searchParams.get('create') === '1') {
-      resetEventForm();
       setIsCreatingEvent(true);
       setCreationStep(1);
     }
