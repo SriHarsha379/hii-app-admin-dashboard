@@ -187,6 +187,8 @@ export default function Clubs() {
   const [activeEventsTab, setActiveEventsTab] = useState<'Upcoming' | 'Past' | 'Active'>('Upcoming');
   const [selectedEvent, setSelectedEvent]     = useState<any>(null);
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
+  const [isFeaturing, setIsFeaturing] = useState(false);
+  const [modalKey, setModalKey] = useState(0);
   const [isEditingEvent, setIsEditingEvent]   = useState(false);
   const [isPreviewing, setIsPreviewing]       = useState(false);
   const [creationStep, setCreationStep]       = useState(1);
@@ -490,6 +492,9 @@ export default function Clubs() {
   const vendorListForVenue = Array.isArray(vendorsForVenue) ? vendorsForVenue : [];
   const isClubAdmin = user?.role === 'CLUB_ADMIN';
   const ownVendorForVenue = isClubAdmin ? vendorListForVenue.find((v: any) => v.name === user?.organisation) : null;
+  const isEventAdmin = user?.role === 'EVENT_ADMIN';
+  const vendorList = Array.isArray(vendorsForVenue) ? vendorsForVenue : [];
+  const ownVendor = isEventAdmin ? vendorList.find((v: any) => v.name === user?.organisation) : null;
 
   // ── Mutations ──────────────────────────────────────────────────────────
   const featureVenueMutation = useMutation({
