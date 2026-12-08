@@ -368,6 +368,13 @@ export default function Events() {
 
   const [searchParams] = useSearchParams();
   useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      resetEventForm();
+      setIsCreatingEvent(true);
+      setCreationStep(1);
+    }
+  }, []);
+  useEffect(() => {
     const focusId = searchParams.get('focus');
     if (!focusId || !Array.isArray(events)) return;
     const match = (events as any[]).find((x: any) => String(x._id || x.id) === focusId);
