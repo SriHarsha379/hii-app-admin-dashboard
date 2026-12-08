@@ -821,7 +821,255 @@ export default function Clubs() {
             </div>
           </div>
         </div>
-        {/* Event create/edit modal for CLUB_ADMIN omitted for brevity — identical to Super Admin version below */}
+              {isCreatingEvent && (
+        <div key={modalKey} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="glass-card w-full max-w-3xl rounded-2xl border border-white/10 overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+            {/* Header */}
+            <div className="p-10 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
+                  <Zap className="w-6 h-6" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-black text-white tracking-tight leading-none uppercase">{isEditingEvent ? 'Edit Event' : 'Create New Event'}</h3>
+                  <p className="text-[10px] text-muted-foreground font-black uppercase tracking-[0.2em] mt-1">Step {creationStep} of 3</p>
+                </div>
+              </div>
+              {/* ✅ Close modal */}
+              <button onClick={() => { setIsCreatingEvent(false); setIsEditingEvent(false); setSubmitError(''); }} className="w-12 h-12 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-all text-muted-foreground hover:text-white">
+                <X className="w-6 h-6" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-8 custom-scrollbar" id="modal-scroll-body">
+              {/* Stepper */}
+              <div className="flex items-center justify-between relative px-20">
+                <div className="absolute left-20 right-20 top-6 h-1 bg-white/5 z-0 rounded-full" />
+                <div className="absolute left-20 top-6 h-1 bg-gradient-to-r from-primary to-purple-600 z-0 transition-all duration-700 rounded-full shadow-[0_0_15px_rgba(255,45,154,0.3)]" style={{ width: `calc(${((creationStep - 1) / 2) * 100}%)` }} />
+                {[1, 2, 3].map((step) => (
+                  <div key={step} className="relative z-10 flex flex-col items-center gap-4">
+                    <div className={cn('w-12 h-12 rounded-[20px] flex items-center justify-center text-sm font-black border-2 transition-all duration-500', creationStep >= step ? 'bg-primary border-primary text-white shadow-[0_0_20px_rgba(255,45,154,0.4)] scale-110' : 'bg-[#0A0A0F] border-white/10 text-white/20')}>
+                      {creationStep > step ? <Check className="w-6 h-6" /> : step}
+                    </div>
+                    <span className={cn('text-[10px] uppercase font-black tracking-widest absolute -bottom-8 w-32 text-center transition-all duration-300', creationStep >= step ? 'text-primary neon-text' : 'text-white/20')}>
+                      {step === 1 ? 'Details' : step === 2 ? 'Images' : 'Tickets'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-16">
+                {/* Step 1 */}
+                {creationStep === 1 && (
+                  <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-10">
+                    <FormSection title="Event Details" icon={<User className="w-4 h-4" />}>
+                      <div className="space-y-8">
+                        <RefinedField label="Event Title" name="title" value={eventFormData.title} onChange={(e: any) => setEventFormData({ ...eventFormData, title: e.target.value })} placeholder="Enter event title" icon={<Zap className="w-4 h-4" />} />
+                        <div className="space-y-3">
+                          <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Event Description</label>
+                          <textarea rows={4} value={eventFormData.description} onChange={(e) => setEventFormData({ ...eventFormData, description: e.target.value })} placeholder="Describe the aesthetic and soundscape…" className="w-full bg-[#09090B] border border-white/5 rounded-[32px] px-8 py-6 text-sm text-white focus:outline-none focus:border-primary/50 transition-all hover:border-white/10 resize-none placeholder:text-white/10" />
+                        </div>
+                      </div>
+                    </FormSection>
+                    <FormSection title="Location & Genres" icon={<MapPin className="w-4 h-4" />}>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+                        <div className="space-y-3">
+                          <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">City</label>
+                          <SingleSelectDropdown value={eventFormData.city} onChange={(val) => setEventFormData({ ...eventFormData, city: val })} options={cities?.slice().sort((a: any, b: any) => (a.city_name || '').localeCompare(b.city_name || '')).map((c: any) => ({ label: c.city_name, value: c._id })) || []} placeholder="Select city" />
+                        </div>
+                        <div className="space-y-3">
+                          <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Vendor / Organizer</label>
+                          {isEventAdmin ? (
+                            <div className="flex items-center gap-3 py-4 pl-6 pr-8 rounded-2xl text-sm bg-[#09090B] border border-white/5 text-white/60">
+                              <Building2 className="text-white/20 w-4 h-4 shrink-0" />
+                              <span className="truncate">{ownVendor?.name || user?.organisation || 'Your organisation'}</span>
+                              <span className="ml-auto text-[9px] font-black uppercase tracking-widest text-white/20 shrink-0">Locked to your account</span>
+                            </div>
+                          ) : (
+                            <div className="relative">
+                              
+                              <SingleSelectDropdown value={eventFormData.vendor_id || eventFormData.venue_id} onChange={(vendorId) => setEventFormData({ ...eventFormData, vendor_id: vendorId, venue_id: vendorId })} options={vendorList.map((v: any) => ({ label: v.name, value: v._id || v.id }))} placeholder="Select organiser / venue..." />
+                            </div>
+                          )}
+                        </div>
+                        <div className="space-y-3">
+                          <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Genres <span className="text-white/20 normal-case tracking-normal"></span></label>
+                          <MultiSelectDropdown options={genres?.map((g: any) => ({ label: g.name, value: g.name })) || []} value={eventFormData.genre} onChange={(val) => setEventFormData({ ...eventFormData, genre: val })} placeholder="Select genres" />
+                        </div>
+                        <div className="space-y-3">
+                          <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Categories</label>
+                          <MultiSelectDropdown options={eventTypes?.map((t: any) => ({ label: t.category_name, value: t._id })) || []} value={eventFormData.event_type} onChange={(val) => setEventFormData({ ...eventFormData, event_type: val })} placeholder="Select categories" />
+                        </div>
+                      </div>
+                    </FormSection>
+                    <FormSection title="Schedule" icon={<Clock className="w-4 h-4" />}>
+                      <div className="grid grid-cols-1 md:grid-cols-3 gap-10">
+                        <RefinedField label="Event Date"  name="date"       type="date" value={eventFormData.date}       onChange={(e: any) => setEventFormData({ ...eventFormData, date:       e.target.value })} icon={<Calendar className="w-4 h-4" />} />
+                        {/* ✅ Point 10 — Multi-day toggle + End Date */}
+                        <div className="flex items-center gap-3 px-1">
+                          <button type="button"
+                            onClick={() => setEventFormData({ ...eventFormData, is_multi_day: !eventFormData.is_multi_day, end_date: '' })}
+                            className={cn('relative w-10 h-5 rounded-full transition-colors', eventFormData.is_multi_day ? 'bg-primary' : 'bg-white/10')}
+                          >
+                            <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform', eventFormData.is_multi_day ? 'translate-x-5' : 'translate-x-0.5')} />
+                          </button>
+                          <span className="text-[11px] font-bold text-white/40 uppercase tracking-widest">Multi-day Event</span>
+                        </div>
+                        {eventFormData.is_multi_day && (
+                          <RefinedField label="End Date" name="end_date" type="date" value={eventFormData.end_date} onChange={(e: any) => setEventFormData({ ...eventFormData, end_date: e.target.value })} icon={<Calendar className="w-4 h-4" />} />
+                        )}
+                        <RefinedField label="Start Time"  name="start_time" type="time" value={eventFormData.start_time} onChange={(e: any) => setEventFormData({ ...eventFormData, start_time: e.target.value })} icon={<Clock className="w-4 h-4" />} />
+                        <RefinedField label="End Time"    name="end_time"   type="time" value={eventFormData.end_time}   onChange={(e: any) => setEventFormData({ ...eventFormData, end_time:   e.target.value })} icon={<Clock className="w-4 h-4" />} />
+                        {/* ✅ Point 11 — Recurring Event */}
+                        <div className="flex items-center gap-3 px-1 pt-2">
+                          <button type="button"
+                            onClick={() => setEventFormData({ ...eventFormData, is_recurring: !eventFormData.is_recurring })}
+                            className={cn('relative w-10 h-5 rounded-full transition-colors', eventFormData.is_recurring ? 'bg-primary' : 'bg-white/10')}
+                          >
+                            <span className={cn('absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform', eventFormData.is_recurring ? 'translate-x-5' : 'translate-x-0.5')} />
+                          </button>
+                          <span className="text-[11px] font-bold text-white/40 uppercase tracking-widest">Recurring Event</span>
+                        </div>
+                        {eventFormData.is_recurring && (
+                          <div className="space-y-3 p-4 rounded-2xl bg-white/[0.02] border border-white/[0.06]">
+                            <div className="space-y-2">
+                              <label className="text-[10px] font-black text-white/30 uppercase tracking-widest">Frequency</label>
+                              <div className="flex flex-wrap gap-2">
+                                {['daily', 'weekly', 'monthly'].map(f => (
+                                  <button key={f} type="button"
+                                    onClick={() => setEventFormData({ ...eventFormData, recurrence_frequency: f })}
+                                    className={cn('px-4 py-2 rounded-xl text-[11px] font-black uppercase tracking-widest transition-all border',
+                                      eventFormData.recurrence_frequency === f
+                                        ? 'bg-primary/20 border-primary/40 text-primary'
+                                        : 'bg-white/5 border-white/10 text-white/40 hover:border-white/20'
+                                    )}
+                                  >{f}</button>
+                                ))}
+                              </div>
+                            </div>
+                            {(eventFormData.recurrence_frequency === 'weekly' || eventFormData.recurrence_frequency === 'monthly') && (
+                              <div className="space-y-2">
+                                <label className="text-[10px] font-black text-white/30 uppercase tracking-widest">Repeat on</label>
+                                <div className="flex gap-2 flex-wrap">
+                                  {['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(day => (
+                                    <button key={day} type="button"
+                                      onClick={() => {
+                                        const days = eventFormData.recurrence_days || [];
+                                        setEventFormData({ ...eventFormData, recurrence_days: days.includes(day) ? days.filter((d: string) => d !== day) : [...days, day] });
+                                      }}
+                                      className={cn('w-10 h-10 rounded-xl text-[11px] font-black transition-all border',
+                                        (eventFormData.recurrence_days || []).includes(day)
+                                          ? 'bg-primary/20 border-primary/40 text-primary'
+                                          : 'bg-white/5 border-white/10 text-white/40 hover:border-white/20'
+                                      )}
+                                    >{day}</button>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </FormSection>
+                    <FormSection title="Location" icon={<MapPin className="w-4 h-4" />}>
+                      <LocationPicker
+                        value={{ address: eventFormData.address, latitude: eventFormData.latitude, longitude: eventFormData.longitude }}
+                        onChange={(loc) => setEventFormData({ ...eventFormData, address: loc.address, latitude: loc.latitude, longitude: loc.longitude })}
+                        placeholder="Search address or place..."
+                      />
+                    </FormSection>
+                  </motion.div>
+                )}
+
+                {/* Step 2 */}
+                {creationStep === 2 && (
+                  <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-12">
+                    <FormSection title="Event Media" icon={<Image className="w-4 h-4" />}>
+                      <div className="space-y-10">
+                        <ImageUploadZone label="Main Banner (Landscape)" hint="Recommended: 1920×820 JPG/PNG" value={eventFormData.landscape_url} onChange={(url) => setEventFormData((prev: any) => ({ ...prev, landscape_url: url }))} onFileChange={setLandscapeFile} aspect="aspect-[21/9]" />
+                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                          <ImageUploadZone label="Main Poster (Portrait)" hint="Recommended: 1080×1350 · Required" value={eventFormData.poster_url} onChange={(url) => setEventFormData((prev: any) => ({ ...prev, poster_url: url }))} onFileChange={setPosterFile} aspect="aspect-[4/5]" />
+                          <GalleryUploadZone urls={eventFormData.gallery_urls} onChange={(urls) => setEventFormData((prev: any) => ({ ...prev, gallery_urls: urls }))} onFilesChange={(i, f) => setGalleryFiles((prev) => { const next = [...prev]; next[i] = f; return next; })} onRemove={(i) => { const next = [...eventFormData.gallery_urls]; next[i] = ''; setEventFormData({ ...eventFormData, gallery_urls: next }); setGalleryFiles((prev) => { const nf = [...prev]; nf[i] = null; return nf; }); }} />
+                        </div>
+                      </div>
+                    </FormSection>
+                  </motion.div>
+                )}
+
+                {/* Step 3 */}
+                {creationStep === 3 && (
+                  <motion.div initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} className="space-y-10">
+                    <FormSection title="Tickets & Access" icon={<Shield className="w-4 h-4" />}>
+                      <div className="space-y-8">
+                        <RefinedField label="Ticket Link" name="ticketing_link" value={eventFormData.ticketing_link} onChange={(e: any) => setEventFormData({ ...eventFormData, ticketing_link: e.target.value })} placeholder="https://insider.in/events/your-event" icon={<LinkIcon className="w-4 h-4" />} />
+                        <div className="p-10 rounded-[40px] bg-primary/[0.03] border border-primary/20 space-y-6">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <h4 className="text-lg font-black text-white tracking-tight uppercase">Smart Ticketing</h4>
+                              <p className="text-[10px] text-primary font-bold uppercase tracking-widest mt-1">Native Checkout</p>
+                            </div>
+                            <div className="px-5 py-2 rounded-full bg-primary/20 border border-primary/30 text-primary text-[9px] font-black uppercase tracking-widest">Coming Soon</div>
+                          </div>
+                          <p className="text-white/40 text-xs font-medium leading-relaxed max-w-lg">Enable native checkout to allow users to purchase tickets directly in-app.</p>
+                        </div>
+                      </div>
+                    </FormSection>
+                    <FormSection title="Final Verification" icon={<CheckCircle2 className="w-4 h-4" />}>
+                      <div className="flex items-start gap-4 p-8 rounded-[32px] bg-white/[0.02] border border-white/5">
+                        <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 flex-shrink-0">
+                          <Info className="w-6 h-6" />
+                        </div>
+                        <div>
+                          <p className="text-sm font-bold text-white">Review your listing details carefully.</p>
+                          <p className="text-[10px] text-white/40 font-medium uppercase tracking-wider mt-1">Once published, some details may require moderator approval to change.</p>
+                          <div className="mt-4 space-y-1 text-[11px] text-white/50">
+                            <p><span className="text-white/30">Title:</span> {eventFormData.title || '—'}</p>
+                            <p><span className="text-white/30">Venue:</span> {getVendorName(eventFormData.vendor_id) || '—'}</p>
+                            <p><span className="text-white/30">City:</span>  {eventFormData.city  || '—'}</p>
+                            <p><span className="text-white/30">Date:</span>  {eventFormData.date  || '—'}</p>
+                            <p><span className="text-white/30">Genres:</span> {eventFormData.genre?.join(', ') || '—'}</p>
+                            <p><span className="text-white/30">Poster:</span>  {eventFormData.poster_url   ? '✓ Uploaded' : '✗ Missing'}</p>
+                            <p><span className="text-white/30">Banner:</span>  {eventFormData.landscape_url ? '✓ Uploaded' : '✗ Missing'}</p>
+                          </div>
+                        </div>
+                      </div>
+                    </FormSection>
+                    {submitError && (
+                      <div className="p-4 rounded-2xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-bold flex items-center gap-3">
+                        <AlertTriangle className="w-4 h-4 shrink-0" /> {submitError}
+                      </div>
+                    )}
+                  </motion.div>
+                )}
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="p-10 border-t border-white/5 bg-white/[0.02] flex items-center justify-between">
+              <button
+                onClick={() => creationStep > 1 ? setCreationStep(creationStep - 1) : (setIsCreatingEvent(false), setIsEditingEvent(false))}
+                className="px-10 py-5 rounded-[24px] bg-white/5 border border-white/10 text-[11px] font-black uppercase tracking-[0.2em] text-white/60 hover:text-white hover:bg-white/10 transition-all flex items-center gap-3"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                {creationStep === 1 ? 'Cancel' : 'Previous'}
+              </button>
+              <button
+                disabled={isSubmitting}
+                onClick={() => creationStep < 3 ? setCreationStep(creationStep + 1) : handleSubmit()}
+                className="px-12 py-5 rounded-[24px] bg-primary text-white text-[11px] font-black uppercase tracking-[0.2em] shadow-[0_0_30px_rgba(255,45,154,0.3)] hover:bg-primary/90 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-3 group disabled:opacity-50 disabled:cursor-not-allowed disabled:scale-100"
+              >
+                {isSubmitting ? (
+                  <><Loader2 className="w-4 h-4 animate-spin" /> Saving…</>
+                ) : creationStep === 3 ? (
+                  <>{isEditingEvent ? 'Save Changes' : 'Publish Event'}<ChevronRight className="w-4 h-4" /></>
+                ) : (
+                  <>Next Step <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" /></>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
         <AnimatePresence>
           {selectedEvent && !isCreatingEvent && isPreviewing && !selectedEvent.showAnalytics && (
             <motion.button initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
