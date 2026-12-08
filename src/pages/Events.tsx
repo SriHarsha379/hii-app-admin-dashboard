@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import ReactDOM from 'react-dom';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import { usePagination } from '../hooks/usePagination';
@@ -367,6 +367,7 @@ export default function Events() {
   });
 
   const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
   useEffect(() => {
     if (searchParams.get('create') === '1') {
       setIsCreatingEvent(true);
