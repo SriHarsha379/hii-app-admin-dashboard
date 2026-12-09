@@ -402,6 +402,7 @@ export default function Clubs() {
   const [venuePortraitFile, setVenuePortraitFile]           = useState<File | null>(null);
   const venuePortraitRef = useRef<HTMLInputElement>(null);
   const [activeEventsTab, setActiveEventsTab] = useState<'Upcoming' | 'Past' | 'Active'>('Upcoming');
+  const [eventSearch, setEventSearch] = useState('');
   const [selectedEvent, setSelectedEvent]     = useState<any>(null);
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   const [isFeaturing, setIsFeaturing] = useState(false);
@@ -903,9 +904,11 @@ const approveEventMutation = useMutation({
     : [];
   const filteredClubEvents = clubEvents.filter((e: any) => {
     const now = new Date(); const eventDate = new Date(e.date);
+    const _q = eventSearch.trim().toLowerCase();
+    if (_q && !String(e.title || e.venue_name || e.event_name || '').toLowerCase().includes(_q)) return false;
     if (activeEventsTab === 'Upcoming') return eventDate >= now;
     if (activeEventsTab === 'Past')     return eventDate < now;
-    if (activeEventsTab === 'Active')   return e.status === 'ACTIVE';
+    if (activeEventsTab === 'Active')   return eventDate >= now && e.status !== 'CANCELLED';
     return true;
   });
 
@@ -1022,8 +1025,6 @@ const approveEventMutation = useMutation({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[
             { label: 'Upcoming Events', value: clubEvents.filter((e: any) => new Date(e.date) >= new Date()).length, icon: Calendar, color: 'text-blue-400', bg: 'bg-blue-400/10' },
-            { label: 'Follower Growth', value: '+15.2%', icon: Users, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
-            { label: 'Profile Views',   value: '1.2k',  icon: Eye,   color: 'text-purple-400', bg: 'bg-purple-400/10' },
           ].map(stat => (
             <div key={stat.label} className="glass-card p-6 rounded-3xl border border-white/5 bg-white/[0.02]">
               <div className={cn('w-12 h-12 rounded-2xl flex items-center justify-center mb-4', stat.bg)}>
@@ -1040,6 +1041,7 @@ const approveEventMutation = useMutation({
               <h3 className="text-lg font-black text-white tracking-widest uppercase">Event Management</h3>
               <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">Manage all your events</p>
             </div>
+            <input value={eventSearch} onChange={(e) => setEventSearch(e.target.value)} placeholder="Search events..." className="bg-white/5 border border-white/10 rounded-2xl px-5 py-3 text-xs text-white placeholder:text-white/30 focus:outline-none focus:border-primary/50 md:w-64" />
             <div className="flex bg-white/5 p-1.5 rounded-2xl border border-white/10">
               {(['Upcoming', 'Active', 'Past'] as const).map(tab => (
                 <button key={tab} onClick={() => setActiveEventsTab(tab)}
@@ -1052,14 +1054,7 @@ const approveEventMutation = useMutation({
           <div className="p-2">
             <div className="grid gap-2">
               {filteredClubEvents.length > 0 ? filteredClubEvents.map((event: any) => (
-                <div key={event._id || event.id} onClick={() => { setSelectedEvent({
-                    ...event,
-                    title: event.title || event.venue_name || event.event_name || '',
-                    poster_url: event.poster_url || event.venue_image || event.imageUrl || '',
-                    landscape_urls: Array.isArray(event.gallery_images) && event.gallery_images.length ? event.gallery_images : (Array.isArray(event.landscape_urls) ? event.landscape_urls : []),
-                    date: event.date || event.start_date || '',
-                    description: event.about || event.description || '',
-                  }); setIsPreviewing(true); }}
+                <div key={event._id || event.id} onClick={() => navigate('/events?focus=' + (event._id || event.id))}
                   className="p-4 rounded-2xl hover:bg-white/[0.03] transition-all flex items-center justify-between group cursor-pointer">
                   <div className="flex items-center gap-4">
                     <div className="w-16 h-20 rounded-xl overflow-hidden border border-white/10 shrink-0 bg-white/5 flex items-center justify-center">
@@ -1072,8 +1067,11 @@ const approveEventMutation = useMutation({
                         <span className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold uppercase"><Users className="w-3 h-3 text-secondary" />{event.attendees || 0} RSVPs</span>
                       </div>
                       <div className="flex gap-2 mt-3">
-                        <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-[8px] font-black uppercase border border-primary/20">{event.category}</span>
-                        <span className={cn('px-2 py-0.5 rounded text-[8px] font-black uppercase border', STATUS_COLORS[event.status] || 'bg-white/5 border-white/10 text-white/50')}>{event.status}</span>
+                        {event.category && <span className="px-2 py-0.5 rounded bg-primary/10 text-primary text-[8px] font-black uppercase border border-primary/20">{event.category}</span>}
+                        {Array.from(new Set((Array.isArray(event.genre) ? event.genre : []).flatMap((g: any) => { if (typeof g === 'object') return [g?.name]; try { const v = JSON.parse(g); return Array.isArray(v) ? v : [g]; } catch { return [g]; } }).filter(Boolean))).slice(0, 3).map((g: any, i: number) => <span key={i} className="px-2 py-0.5 rounded bg-white/5 text-white/60 text-[8px] font-black uppercase border border-white/10">{String(g)}</span>)}
+                        {(event.is_multi_day || event.multi_day) && <span className="px-2 py-0.5 rounded bg-blue-500/10 text-blue-400 text-[8px] font-black uppercase border border-blue-500/20">Multi-Day</span>}
+                        {(event.is_recurring || event.recurring) && <span className="px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 text-[8px] font-black uppercase border border-purple-500/20">Recurring</span>}
+                        {event.status && <span className={cn('px-2 py-0.5 rounded text-[8px] font-black uppercase border', STATUS_COLORS[event.status] || 'bg-white/5 border-white/10 text-white/50')}>{event.status}</span>}
                       </div>
                     </div>
                   </div>
@@ -1085,7 +1083,7 @@ const approveEventMutation = useMutation({
                       </>
                     ) : (
                       <>
-                        <button onClick={e => { e.stopPropagation(); handleEditEvent(event); }} className="p-2 rounded-xl bg-white/5 text-muted-foreground hover:text-white hover:bg-white/10 transition-all"><Edit2 className="w-4 h-4" /></button>
+                        <button onClick={e => { e.stopPropagation(); navigate('/events?edit=' + (event._id || event.id)); }} className="p-2 rounded-xl bg-white/5 text-muted-foreground hover:text-white hover:bg-white/10 transition-all"><Edit2 className="w-4 h-4" /></button>
                         <button onClick={async e => { e.stopPropagation(); if (!confirm('Delete this event?')) return; await fetch(`${API_BASE}/events/delete_event/${event._id || event.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }); queryClient.invalidateQueries({ queryKey: ['events-admin'] }); }} className="p-2 rounded-xl bg-white/5 text-muted-foreground hover:text-red-400 hover:bg-red-400/5 transition-all"><Trash2 className="w-4 h-4" /></button>
                       </>
                     )}
@@ -1095,7 +1093,7 @@ const approveEventMutation = useMutation({
                 <div className="p-12 text-center space-y-4">
                   <div className="w-16 h-16 rounded-full bg-white/5 flex items-center justify-center mx-auto"><Calendar className="w-8 h-8 text-muted-foreground opacity-20" /></div>
                   <p className="text-muted-foreground font-black uppercase text-[10px] tracking-widest">No {activeEventsTab.toLowerCase()} events found</p>
-                  <button onClick={() => navigate('/events?create=1')} className="text-primary font-black text-xs hover:underline uppercase tracking-widest">Create an event now</button>
+                  
                 </div>
               )}
             </div>

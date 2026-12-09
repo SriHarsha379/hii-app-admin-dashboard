@@ -172,7 +172,7 @@ export default function ClubAdminProfile() {
                 </div>
                 <div className="flex items-center gap-2.5 text-[10px] font-black text-muted-foreground uppercase tracking-widest">
                   <Clock className="w-4 h-4 text-amber-400" />
-                  {clubData?.start_time && clubData?.end_time ? `${clubData.start_time} - ${clubData.end_time}` : 'Hours not set'}
+                  {(venueForClub?.start_time || clubData?.start_time) && (venueForClub?.end_time || clubData?.end_time) ? `${venueForClub?.start_time || clubData?.start_time} - ${venueForClub?.end_time || clubData?.end_time}` : 'Hours not set'}
                 </div>
               </div>
             </div>

@@ -381,14 +381,11 @@ export default function AccountSettings() {
 
                   <div className="space-y-6">
                     <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 text-center block">Exact Location</label>
-                    <div className="aspect-video bg-[#09090B] border border-white/5 rounded-[40px] flex flex-col items-center justify-center gap-4 text-center px-10">
-                      <div className="w-16 h-16 rounded-[24px] bg-primary/10 border border-primary/20 flex items-center justify-center text-primary">
-                        <MapPin className="w-8 h-8" />
-                      </div>
-                      <p className="text-[10px] text-white/40 font-medium leading-relaxed">
-                        Set your exact map location in the <span className="text-primary font-black uppercase tracking-widest">Venue Media &amp; Location</span> section below.
-                      </p>
-                    </div>
+                    <LocationPicker
+                      value={{ address: formData.address, latitude: formData.latitude, longitude: formData.longitude }}
+                      onChange={(loc: any) => { setFormData(prev => ({ ...prev, address: loc.address || prev.address, latitude: loc.latitude != null ? String(loc.latitude) : '', longitude: loc.longitude != null ? String(loc.longitude) : '' })); if (isSaved) setIsSaved(false); }}
+                      placeholder="Search address or place..."
+                    />
                   </div>
                 </div>
               </FormSection>

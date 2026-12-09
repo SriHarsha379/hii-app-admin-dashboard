@@ -24,6 +24,10 @@ export default function ClubVenueMedia() {
   const [newGalleryPreviews, setNewGalleryPreviews] = useState<string[]>([]);
   const [location, setLocation] = useState({ address: '', latitude: '', longitude: '' });
   const [saved, setSaved] = useState(false);
+  const [instagram, setInstagram] = useState('');
+  const [facebook, setFacebook] = useState('');
+  const [landline, setLandline] = useState('');
+  const [managerContact, setManagerContact] = useState('');
   const [error, setError] = useState('');
 
   const { data: vendors } = useQuery({
@@ -56,6 +60,10 @@ export default function ClubVenueMedia() {
     if (!venue) return;
     setPortraitPreview(venue.venue_image ? assetUrl(venue.venue_image) : '');
     setKeptGallery(Array.isArray(venue.gallery_images) ? venue.gallery_images : []);
+    setInstagram(venue.instagram_link || '');
+    setFacebook(venue.facebook_link || '');
+    setLandline(venue.landline_number || '');
+    setManagerContact(venue.contact_number || '');
     setLocation({
       address: venue.address || '',
       latitude: venue.latitude != null ? String(venue.latitude) : '',
@@ -91,9 +99,10 @@ export default function ClubVenueMedia() {
       if (portraitFile) body.append('venue_image', portraitFile);
       body.append('existing_gallery_images', JSON.stringify(keptGallery));
       newGalleryFiles.forEach((f) => body.append('gallery_images', f));
-      body.append('address', location.address || '');
-      if (location.latitude) body.append('latitude', String(location.latitude));
-      if (location.longitude) body.append('longitude', String(location.longitude));
+      body.append('instagram_link', instagram.trim());
+      body.append('facebook_link', facebook.trim());
+      body.append('landline_number', landline.trim());
+      body.append('contact_number', managerContact.trim());
       const res = await fetch(`${API_BASE}/venue/update_venue/${venue._id}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` },
@@ -123,14 +132,14 @@ export default function ClubVenueMedia() {
             <ImageIcon className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-2xl font-black text-white uppercase tracking-tight">Venue Media & Location</h2>
-            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Profile photo, gallery, and map location</p>
+            <h2 className="text-2xl font-black text-white uppercase tracking-tight">Venue Media &amp; Links</h2>
+            <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest mt-1">Profile photo, gallery, and social media links</p>
           </div>
         </div>
 
         {!venue ? (
           <div className="p-10 rounded-[32px] bg-amber-500/5 border border-amber-500/20 text-amber-200/80 text-sm font-medium">
-            No venue is set up for your account yet. Once a Super Admin creates your venue, you'll be able to add a profile photo, gallery, and map location here.
+            Your venue is being set up. Please check back shortly, or contact support if this message stays.
           </div>
         ) : (
           <>
@@ -182,15 +191,26 @@ export default function ClubVenueMedia() {
               </div>
             </div>
 
-            <div className="space-y-4">
-              <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 flex items-center gap-2">
-                <MapPin className="w-3.5 h-3.5 text-primary" /> Exact Location
-              </label>
-              <LocationPicker
-                value={{ address: location.address, latitude: location.latitude, longitude: location.longitude }}
-                onChange={(loc: any) => setLocation({ address: loc.address, latitude: loc.latitude, longitude: loc.longitude })}
-                placeholder="Search address or place..."
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 block">Instagram Link</label>
+                <input value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="https://instagram.com/yourclub" className="w-full bg-[#09090B] border border-white/5 rounded-[20px] px-6 py-4 text-sm text-white focus:outline-none focus:border-primary/50" />
+              </div>
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 block">Facebook Link</label>
+                <input value={facebook} onChange={(e) => setFacebook(e.target.value)} placeholder="https://facebook.com/yourclub" className="w-full bg-[#09090B] border border-white/5 rounded-[20px] px-6 py-4 text-sm text-white focus:outline-none focus:border-primary/50" />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 block">Club Landline</label>
+                <input value={landline} onChange={(e) => setLandline(e.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="e.g. 08012345678" className="w-full bg-[#09090B] border border-white/5 rounded-[20px] px-6 py-4 text-sm text-white focus:outline-none focus:border-primary/50" />
+              </div>
+              <div className="space-y-3">
+                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 block">Manager Contact Number</label>
+                <input value={managerContact} onChange={(e) => setManagerContact(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile" className="w-full bg-[#09090B] border border-white/5 rounded-[20px] px-6 py-4 text-sm text-white focus:outline-none focus:border-primary/50" />
+              </div>
             </div>
 
             {error && <p className="text-xs text-red-400 font-bold">{error}</p>}
@@ -204,7 +224,7 @@ export default function ClubVenueMedia() {
                   saved ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'bg-primary text-white hover:bg-primary/90'
                 )}
               >
-                {saveMutation.isPending ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : saved ? <><Check className="w-4 h-4" /> Saved</> : <><Upload className="w-4 h-4" /> Save Media & Location</>}
+                {saveMutation.isPending ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : saved ? <><Check className="w-4 h-4" /> Saved</> : <><Upload className="w-4 h-4" /> Save Media & Links</>}
               </button>
             </div>
           </>

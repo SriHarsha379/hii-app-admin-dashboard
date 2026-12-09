@@ -366,19 +366,29 @@ export default function Events() {
     },
   });
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   useEffect(() => {
     if (searchParams.get('create') === '1') {
       setIsCreatingEvent(true);
       setCreationStep(1);
+      setSearchParams({}, { replace: true });
     }
   }, []);
+  useEffect(() => {
+    if (user?.role === 'CLUB_ADMIN' && !searchParams.get('edit') && !searchParams.get('focus') && !searchParams.get('create')) navigate('/clubs', { replace: true });
+  }, []);
+  useEffect(() => {
+    const editId = searchParams.get('edit');
+    if (!editId || !Array.isArray(events)) return;
+    const m = (events as any[]).find((x: any) => String(x._id || x.id) === editId);
+    if (m) { openEdit(m); setSearchParams({}, { replace: true }); }
+  }, [searchParams, events]);
   useEffect(() => {
     const focusId = searchParams.get('focus');
     if (!focusId || !Array.isArray(events)) return;
     const match = (events as any[]).find((x: any) => String(x._id || x.id) === focusId);
-    if (match) setSelectedEvent(match);
+    if (match) { setSelectedEvent(match); setIsPreviewing(true); }
   }, [searchParams, events]);
 
   // ✅ Pending events for approval
@@ -574,6 +584,7 @@ export default function Events() {
       // ✅ Point 7 fix — update selectedEvent with fresh data so preview shows new images
       if (json?.data) setSelectedEvent(json.data);
       else setSelectedEvent(null);
+      if (user?.role === 'CLUB_ADMIN') navigate('/clubs');
       setEventFormData(blankForm); setCreationStep(1);
       setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]);
     },
@@ -657,7 +668,8 @@ export default function Events() {
     else if (filterStatus !== 'ALL')       matchesStatus = e.status === filterStatus;
     const matchesCity = filterCity === 'ALL' || (e.city || '').toLowerCase() === filterCity.toLowerCase();
     // Club Admin only sees their own events
-    const matchesOrg = (user?.role !== 'CLUB_ADMIN') || (e.vendor_id?.name === user?.organisation || e.vendor_id === ownVendor?._id || e.vendor_id === ownVendor?.id);
+    const _ownId = vendorList.find((v: any) => v.name === user?.organisation)?._id;
+    const matchesOrg = (user?.role !== 'CLUB_ADMIN') || (e.vendor_id?.name === user?.organisation || (!!_ownId && String(getVendorId(e)) === String(_ownId)));
     return matchesSearch && matchesStatus && matchesCity && matchesOrg;
   }).sort((a: any, b: any) => {
     let aValue = a[sortField];
@@ -759,7 +771,7 @@ export default function Events() {
   React.useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (isPreviewing) { setSelectedEvent(null); setIsPreviewing(false); }
+        if (isPreviewing) { setSelectedEvent(null); setIsPreviewing(false); if (user?.role === 'CLUB_ADMIN') navigate('/clubs'); }
         if (isCreatingEvent) { setIsCreatingEvent(false); setIsEditingEvent(false); }
         if (isFeaturing) setIsFeaturing(false);
       }
@@ -1182,7 +1194,7 @@ export default function Events() {
             {/* Backdrop */}
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              onClick={() => { setSelectedEvent(null); setIsPreviewing(false); }}
+              onClick={() => { setSelectedEvent(null); setIsPreviewing(false); if (user?.role === 'CLUB_ADMIN') navigate('/clubs'); }}
               className="fixed inset-0 bg-black/90 backdrop-blur-md z-[110]"
             />
 
@@ -1242,7 +1254,7 @@ export default function Events() {
                       )}
                     </div>
                     <button
-                      onClick={() => { setSelectedEvent(null); setIsPreviewing(false); }}
+                      onClick={() => { setSelectedEvent(null); setIsPreviewing(false); if (user?.role === 'CLUB_ADMIN') navigate('/clubs'); }}
                       className="w-9 h-9 rounded-full bg-black/50 backdrop-blur-md border border-white/20 flex items-center justify-center text-white/60 hover:text-white hover:bg-black/70 transition-all"
                     >
                       <X className="w-4 h-4" />

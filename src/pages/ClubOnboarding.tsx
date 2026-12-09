@@ -466,6 +466,9 @@ export default function ClubOnboarding() {
         venueBody.append('vendor_id', newVendorId);
         if (venueFormData.email) venueBody.append('contact_email', venueFormData.email);
         if (venueFormData.phone) venueBody.append('contact_number', venueFormData.phone);
+        if (venueFormData.capacity) venueBody.append('capacity', venueFormData.capacity);
+        if (venueFormData.latitude) venueBody.append('latitude', venueFormData.latitude);
+        if (venueFormData.longitude) venueBody.append('longitude', venueFormData.longitude);
         if (portraitFiles[0]) venueBody.append('venue_image', portraitFiles[0]);
         landscapeFiles.forEach((f) => venueBody.append('gallery_images', f));
 
@@ -516,7 +519,7 @@ export default function ClubOnboarding() {
       // FIX: club.city is a populated {_id, city_name} object — calling
     // .toLowerCase() on it threw TypeError, crashing the Claim screen on
     // any search keystroke.
-    const cityStr = typeof club.city === 'object' ? (club.city?.city_name || '') : (club.city || '');
+    const cityStr = club.city_id?.city_name || (typeof club.city === 'object' ? (club.city?.city_name || '') : (club.city || ''));
     return !q || club.name?.toLowerCase().includes(q) || cityStr.toLowerCase().includes(q);
     }
   );
@@ -712,7 +715,7 @@ export default function ClubOnboarding() {
                           not a plain string — rendering it directly
                           crashed the whole page (React error #31:
                           "Objects are not valid as a React child"). */}
-                      {(typeof club.city === 'object' ? club.city?.city_name : club.city) || 'City not set'} — {club.address}
+                      {(club.city_id?.city_name || (typeof club.city === 'object' ? club.city?.city_name : club.city)) || 'City not set'} — {club.address}
                     </p>
                   </div>
                 </div>
