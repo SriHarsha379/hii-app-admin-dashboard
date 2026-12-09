@@ -258,6 +258,10 @@ export default function ClubOnboarding() {
   const updateDayTime = (index: number, time: string) => {
     const updated = [...workingHours];
     updated[index].time = time;
+    // Monday drives the other active days (as in Super Admin); each day stays editable afterwards.
+    if (updated[index].day === 'Monday') {
+      updated.forEach((d, i) => { if (i !== index && d.active) d.time = time; });
+    }
     setLastUsedTime(time);
     setWorkingHours(updated);
   };
