@@ -842,8 +842,9 @@ export default function Events() {
     finally { setIsDeleting(false); }
   };
 
+  const _clubActionPending = user?.role === 'CLUB_ADMIN' && (searchParams.get('edit') || searchParams.get('focus') || searchParams.get('create') || isCreatingEvent || (selectedEvent && isPreviewing));
   return (
-    <div className="space-y-6 animate-in fade-in duration-700">
+    <div className={`space-y-6 animate-in fade-in duration-700 ${_clubActionPending ? '[&>:not(.fixed)]:hidden' : ''}`}>
 
       {/* Header */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">

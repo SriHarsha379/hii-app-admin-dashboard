@@ -16,6 +16,7 @@ export default function ResetPassword() {
 
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [done, setDone] = useState(false);
@@ -128,10 +129,9 @@ export default function ResetPassword() {
                 <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">New Password</label>
                 <div className="relative group/field">
                   <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-white/20 group-focus-within/field:text-primary transition-all" />
-                  <input
-                    type="password"
-                    autoFocus
-                    value={newPassword}
+                  <button type="button" onClick={() => setShowPw(v => !v)} className="absolute right-5 top-1/2 -translate-y-1/2 z-10 text-[10px] font-black uppercase tracking-wider text-white/40 hover:text-primary">{showPw ? 'Hide' : 'Show'}</button>
+                  <input type={showPw ? 'text' : 'password'}
+                    autoFocus value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     className="w-full bg-[#0A0A0F] border border-white/5 rounded-2xl py-5 pl-14 pr-6 text-sm text-white focus:outline-none focus:border-primary/50 transition-all placeholder:text-white/10"
                     placeholder="••••••••"
@@ -145,9 +145,8 @@ export default function ResetPassword() {
                 <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Confirm Password</label>
                 <div className="relative group/field">
                   <Lock className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-white/20 group-focus-within/field:text-primary transition-all" />
-                  <input
-                    type="password"
-                    value={confirmPassword}
+                  <button type="button" onClick={() => setShowPw(v => !v)} className="absolute right-5 top-1/2 -translate-y-1/2 z-10 text-[10px] font-black uppercase tracking-wider text-white/40 hover:text-primary">{showPw ? 'Hide' : 'Show'}</button>
+                  <input type={showPw ? 'text' : 'password'} value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     className="w-full bg-[#0A0A0F] border border-white/5 rounded-2xl py-5 pl-14 pr-6 text-sm text-white focus:outline-none focus:border-primary/50 transition-all placeholder:text-white/10"
                     placeholder="••••••••"

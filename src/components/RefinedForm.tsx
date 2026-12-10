@@ -53,6 +53,8 @@ interface RefinedFieldProps extends React.InputHTMLAttributes<HTMLInputElement> 
 }
 
 export function RefinedField({ label, name, icon, error, hint, className, ...props }: RefinedFieldProps) {
+  const isPw = props.type === 'password';
+  const [showPw, setShowPw] = React.useState(false);
   return (
     <div className={cn('space-y-2 group/field', className)}>
       <label className="flex items-center justify-between">
@@ -69,18 +71,20 @@ export function RefinedField({ label, name, icon, error, hint, className, ...pro
         )}
         <input
           {...props}
+          type={isPw && showPw ? 'text' : props.type}
           name={name}
           className={cn(
             'w-full bg-[#0c0c10] border rounded-2xl py-3.5 text-sm text-white transition-all duration-200',
             'placeholder:text-white/15 focus:outline-none',
             'hover:border-white/15 focus:border-primary/50 focus:bg-[#0e0e14]',
-            icon ? 'pl-11 pr-4' : 'px-4',
+            icon ? (isPw ? 'pl-11 pr-16' : 'pl-11 pr-4') : 'px-4',
             error
               ? 'border-red-500/40 bg-red-500/5'
               : 'border-white/[0.07]',
             props.readOnly && 'opacity-50 cursor-not-allowed',
           )}
         />
+        {isPw && <button type="button" onClick={() => setShowPw(v => !v)} className="absolute right-4 top-1/2 -translate-y-1/2 z-10 text-[10px] font-black uppercase tracking-wider text-white/40 hover:text-primary">{showPw ? 'Hide' : 'Show'}</button>}
         {/* Focus underline */}
         <div className="absolute bottom-0 left-4 right-4 h-px bg-gradient-to-r from-primary/0 via-primary/60 to-primary/0 scale-x-0 group-focus-within/field:scale-x-100 transition-transform duration-300 rounded-full" />
       </div>
