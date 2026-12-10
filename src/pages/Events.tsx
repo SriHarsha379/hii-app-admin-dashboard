@@ -752,7 +752,6 @@ export default function Events() {
       if (!eventFormData.city)        missing.push('City');
       if (!eventFormData.address)     missing.push('Address');
       if (!eventFormData.latitude || !eventFormData.longitude) missing.push('Location (pick a point on the map)');
-      if (!isEditingEvent && !posterFile) missing.push('Main Poster image');
       if (missing.length) { setSubmitError(`Please fill in: ${missing.join(', ')}`); return; }
 
       if (isEditingEvent && eventFormData.id) {
@@ -1762,7 +1761,7 @@ export default function Events() {
                       <div className="space-y-10">
                         <ImageUploadZone label="Main Banner (Landscape)" hint="Recommended: 1920×820 JPG/PNG" value={eventFormData.landscape_url} onChange={(url) => setEventFormData((prev: any) => ({ ...prev, landscape_url: url }))} onFileChange={setLandscapeFile} aspect="aspect-[21/9]" />
                         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
-                          <ImageUploadZone label="Main Poster (Portrait)" hint="Recommended: 1080×1350 · Required" value={eventFormData.poster_url} onChange={(url) => setEventFormData((prev: any) => ({ ...prev, poster_url: url }))} onFileChange={setPosterFile} aspect="aspect-[4/5]" />
+                          <ImageUploadZone label="Main Poster (Portrait)" hint="Recommended: 1080×1350 · Optional" value={eventFormData.poster_url} onChange={(url) => setEventFormData((prev: any) => ({ ...prev, poster_url: url }))} onFileChange={setPosterFile} aspect="aspect-[4/5]" />
                           <GalleryUploadZone urls={eventFormData.gallery_urls} onChange={(urls) => setEventFormData((prev: any) => ({ ...prev, gallery_urls: urls }))} onFilesChange={(i, f) => setGalleryFiles((prev) => { const next = [...prev]; next[i] = f; return next; })} onRemove={(i) => { const next = [...eventFormData.gallery_urls]; next[i] = ''; setEventFormData({ ...eventFormData, gallery_urls: next }); setGalleryFiles((prev) => { const nf = [...prev]; nf[i] = null; return nf; }); }} />
                         </div>
                       </div>

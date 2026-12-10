@@ -524,7 +524,7 @@ export default function ClubOnboarding() {
     // .toLowerCase() on it threw TypeError, crashing the Claim screen on
     // any search keystroke.
     const cityStr = club.city_id?.city_name || (typeof club.city === 'object' ? (club.city?.city_name || '') : (club.city || ''));
-    return !q || club.name?.toLowerCase().includes(q) || cityStr.toLowerCase().includes(q);
+    return !q || (club.name || club.venue_name || '').toLowerCase().includes(q) || (club.address || '').toLowerCase().includes(q) || cityStr.toLowerCase().includes(q);
     }
   );
 
