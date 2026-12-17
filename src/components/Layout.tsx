@@ -54,7 +54,8 @@ import {
   ChevronDown,
   Users as Users2,
   X,
-  Sparkles
+  Sparkles,
+  Clock
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
@@ -515,6 +516,9 @@ export default function Layout() {
             )}
             {(user?.role === 'SUPER_ADMIN' || user?.role === 'EVENT_ADMIN' || user?.role === 'NORMAL_ADMIN') && (
               <NavLink to="/events" icon={Calendar}>Events</NavLink>
+            )}
+            {(user?.role === 'SUPER_ADMIN' || user?.role === 'NORMAL_ADMIN') && (
+              <NavLink to="/pending-events" icon={Clock}>Pending Events</NavLink>
             )}
             {(user?.role === 'SUPER_ADMIN' || user?.role === 'CLUB_ADMIN' || user?.role === 'NORMAL_ADMIN') && (
               <NavLink to="/clubs" icon={user?.role === 'CLUB_ADMIN' ? Calendar : Building2}>

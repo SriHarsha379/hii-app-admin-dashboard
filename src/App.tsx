@@ -35,6 +35,7 @@ const queryClient = new QueryClient({
 import ClubOnboarding from './pages/ClubOnboarding';
 import EventAdminOnboarding from './pages/EventAdminOnboarding';
 import OrganiserRequests from './pages/OrganiserRequests';
+import PendingEvents from './pages/PendingEvents';
 import PendingApproval from './pages/PendingApproval';
 import Bookings from './pages/Bookings';
 import Signup from './pages/Signup';
@@ -168,6 +169,7 @@ export default function App() {
               <Route path="users" element={<ProtectedRoute requireSuperAdmin><Users /></ProtectedRoute>} />
               <Route path="organiser-requests" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'NORMAL_ADMIN']}><OrganiserRequests /></ProtectedRoute>} />
               <Route path="events" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'EVENT_ADMIN', 'NORMAL_ADMIN', 'CLUB_ADMIN']}><Events /></ProtectedRoute>} />
+              <Route path="pending-events" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'NORMAL_ADMIN']}><PendingEvents /></ProtectedRoute>} />
               <Route path="clubs" element={<ProtectedRoute allowedRoles={['SUPER_ADMIN', 'CLUB_ADMIN', 'NORMAL_ADMIN']}><Clubs /></ProtectedRoute>} />
               <Route path="ticketing" element={<ProtectedRoute><Ticketing /></ProtectedRoute>} />
               <Route path="ads-broadcast" element={<ProtectedRoute requireSuperAdmin><AdsBroadcast /></ProtectedRoute>} />
