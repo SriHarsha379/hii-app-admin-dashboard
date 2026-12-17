@@ -479,7 +479,14 @@ export default function Events() {
   // creating an event under someone else's account. Super/Normal Admin still
   // get the full picker, since they manage on behalf of any vendor.
   const isEventAdmin = user?.role === 'EVENT_ADMIN';
+  const isClubAdmin = user?.role === 'CLUB_ADMIN';
   const ownVendor = isEventAdmin ? vendorList.find((v: any) => v.name === user?.organisation) : null;
+  // Point 7: Club Admins must create events under their own club's assigned
+  // city only — derive it the same way the vendor picker already scopes
+  // CLUB_ADMIN to their own organisation (vendorList.filter by name match).
+  const ownClub = isClubAdmin ? vendorList.find((v: any) => v.name === user?.organisation) : null;
+  const ownClubCityId = ownClub ? (typeof ownClub.city === 'object' ? ownClub.city?._id : ownClub.city) : '';
+  const ownClubCityName = ownClub ? (typeof ownClub.city === 'object' ? ownClub.city?.city_name : '') : '';
   const getVendorName = (id: string) => vendorList.find((v: any) => (v._id || v.id) === id)?.name || '';
 
   // ── Mutations ──────────────────────────────────────────────────────────────
@@ -874,7 +881,7 @@ export default function Events() {
           )}
           {/* ✅ Create Event */}
           <button
-            onClick={() => { setEventFormData({ ...blankForm, vendor_id: ownVendor?._id || '', venue_id: ownVendor?._id || '', capacity: ownVendor?.capacity ? String(ownVendor.capacity) : '' }); setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]); setIsEditingEvent(false); setIsCreatingEvent(true); setCreationStep(1); setSubmitError(''); setModalKey(k => k + 1); }}
+            onClick={() => { setEventFormData({ ...blankForm, vendor_id: ownVendor?._id || ownClub?._id || '', venue_id: ownVendor?._id || ownClub?._id || '', capacity: (ownVendor?.capacity || ownClub?.capacity) ? String(ownVendor?.capacity || ownClub?.capacity) : '', city: ownClubCityId || '' }); setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]); setIsEditingEvent(false); setIsCreatingEvent(true); setCreationStep(1); setSubmitError(''); setModalKey(k => k + 1); }}
             className="px-6 py-3 rounded-2xl bg-gradient-to-br from-primary to-purple-600 text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2"
           >
             <Plus className="w-4 h-4" /> Create Event
@@ -1650,7 +1657,15 @@ export default function Events() {
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
                         <div className="space-y-3">
                           <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">City</label>
-                          <SingleSelectDropdown value={eventFormData.city} onChange={(val) => setEventFormData({ ...eventFormData, city: val })} options={cities?.slice().sort((a: any, b: any) => (a.city_name || '').localeCompare(b.city_name || '')).map((c: any) => ({ label: c.city_name, value: c._id })) || []} placeholder="Select city" />
+                          {isClubAdmin ? (
+                            <div className="flex items-center gap-3 py-4 pl-6 pr-8 rounded-2xl text-sm bg-[#09090B] border border-white/5 text-white/60">
+                              <MapPin className="text-white/20 w-4 h-4 shrink-0" />
+                              <span className="truncate">{ownClubCityName || 'Your club\'s city'}</span>
+                              <span className="ml-auto text-[9px] font-black uppercase tracking-widest text-white/20 shrink-0">Locked to your club</span>
+                            </div>
+                          ) : (
+                            <SingleSelectDropdown value={eventFormData.city} onChange={(val) => setEventFormData({ ...eventFormData, city: val })} options={cities?.slice().sort((a: any, b: any) => (a.city_name || '').localeCompare(b.city_name || '')).map((c: any) => ({ label: c.city_name, value: c._id })) || []} placeholder="Select city" />
+                          )}
                         </div>
                         <div className="space-y-3">
                           <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Vendor / Organizer</label>
@@ -1762,9 +1777,12 @@ export default function Events() {
                     <FormSection title="Event Media" icon={<Image className="w-4 h-4" />}>
                       <div className="space-y-10">
                         <ImageUploadZone label="Main Banner (Landscape)" hint="Recommended: 1920×820 JPG/PNG" value={eventFormData.landscape_url} onChange={(url) => setEventFormData((prev: any) => ({ ...prev, landscape_url: url }))} onFileChange={setLandscapeFile} aspect="aspect-[21/9]" />
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+                        <div className="grid grid-cols-1 gap-10">
                           <ImageUploadZone label="Main Poster (Portrait)" hint="Recommended: 1080×1350 · Optional" value={eventFormData.poster_url} onChange={(url) => setEventFormData((prev: any) => ({ ...prev, poster_url: url }))} onFileChange={setPosterFile} aspect="aspect-[4/5]" />
-                          <GalleryUploadZone urls={eventFormData.gallery_urls} onChange={(urls) => setEventFormData((prev: any) => ({ ...prev, gallery_urls: urls }))} onFilesChange={(i, f) => setGalleryFiles((prev) => { const next = [...prev]; next[i] = f; return next; })} onRemove={(i) => { const next = [...eventFormData.gallery_urls]; next[i] = ''; setEventFormData({ ...eventFormData, gallery_urls: next }); setGalleryFiles((prev) => { const nf = [...prev]; nf[i] = null; return nf; }); }} />
+                          {/* Point 15: Gallery Preview removed from Event Creation/Edit "for now" — */}
+                          {/* agreed with Neeraj, revisit on a future update. GalleryUploadZone itself, */}
+                          {/* eventFormData.gallery_urls, and buildEventFormData's gallery handling */}
+                          {/* are left intact so existing events with gallery data keep working. */}
                         </div>
                       </div>
                     </FormSection>

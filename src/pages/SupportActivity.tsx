@@ -123,6 +123,30 @@ export default function SupportActivity() {
     }
   });
 
+  // Point 6: delete a resolved/closed support request. Backend enforces
+  // the Resolve/Closed-only restriction — this mutation just surfaces
+  // whatever error it returns if that check fails.
+  const deleteRequestMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`${API_BASE}/support-requests/delete/${id}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || 'Failed to delete request');
+      }
+      return json;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['requests'] });
+      setSelectedItem(null);
+    },
+    onError: (err: any) => {
+      alert(err.message || 'Failed to delete request');
+    },
+  });
+
   const { data: requests, isLoading: requestsLoading } = useQuery({
     queryKey: ['requests', reqSource, reqCategory],
     queryFn: async () => {
@@ -561,6 +585,16 @@ export default function SupportActivity() {
               </div>
 
               <div className="flex gap-3 pt-4">
+                {activeTab === 'requests' && (
+                  <button
+                    onClick={() => { if (confirm('Delete this request permanently? This cannot be undone.')) deleteRequestMutation.mutate(selectedItem.id); }}
+                    disabled={deleteRequestMutation.isPending}
+                    title="Only available for resolved or closed requests"
+                    className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-bold hover:bg-red-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {deleteRequestMutation.isPending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                  </button>
+                )}
                 <button
                   onClick={() => updateStatusMutation.mutate({ id: selectedItem.id, type: activeTab as any, status: 'CLOSED' })}
                   disabled={updateStatusMutation.isPending}
