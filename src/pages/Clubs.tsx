@@ -714,7 +714,7 @@ export default function Clubs() {
 
   const vendorListForVenue = Array.isArray(vendorsForVenue) ? vendorsForVenue : [];
   const isClubAdmin = user?.role === 'CLUB_ADMIN';
-  const ownVendorForVenue = isClubAdmin ? vendorListForVenue.find((v: any) => v.name === user?.organisation) : null;
+  const ownVendorForVenue = isClubAdmin ? (vendorListForVenue.find((v: any) => (v._id || v.id) === user?.vendorId) || vendorListForVenue.find((v: any) => v.name === user?.organisation)) : null;
 const approveEventMutation = useMutation({
     mutationFn: async ({ id, action }: { id: string; action: string }) => {
       const res = await fetch(`${API_BASE}/events/approve/${id}`, {
@@ -769,7 +769,7 @@ const approveEventMutation = useMutation({
   // get the full picker, since they manage on behalf of any vendor.
 
   const isEventAdmin = user?.role === 'EVENT_ADMIN';
-  const ownVendor = isEventAdmin ? vendorList.find((v: any) => v.name === user?.organisation) : null;
+  const ownVendor = isEventAdmin ? (vendorList.find((v: any) => (v._id || v.id) === user?.vendorId) || vendorList.find((v: any) => v.name === user?.organisation)) : null;
   const getVendorName = (id: string) => vendorList.find((v: any) => (v._id || v.id) === id)?.name || '';
 
   // ── Mutations ──────────────────────────────────────────────────────────

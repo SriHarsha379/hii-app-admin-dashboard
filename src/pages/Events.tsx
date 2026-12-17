@@ -480,11 +480,12 @@ export default function Events() {
   // get the full picker, since they manage on behalf of any vendor.
   const isEventAdmin = user?.role === 'EVENT_ADMIN';
   const isClubAdmin = user?.role === 'CLUB_ADMIN';
-  const ownVendor = isEventAdmin ? vendorList.find((v: any) => v.name === user?.organisation) : null;
-  // Point 7: Club Admins must create events under their own club's assigned
-  // city only — derive it the same way the vendor picker already scopes
-  // CLUB_ADMIN to their own organisation (vendorList.filter by name match).
-  const ownClub = isClubAdmin ? vendorList.find((v: any) => v.name === user?.organisation) : null;
+  // vendorId is the real link (set at claim/onboarding time on the backend);
+  // name-matching is kept only as a fallback for any admin not yet linked
+  // by ID, and is what previously caused two same-named vendors (e.g. two
+  // franchise locations) to collide with each other.
+  const ownVendor = isEventAdmin ? (vendorList.find((v: any) => (v._id || v.id) === user?.vendorId) || vendorList.find((v: any) => v.name === user?.organisation)) : null;
+  const ownClub = isClubAdmin ? (vendorList.find((v: any) => (v._id || v.id) === user?.vendorId) || vendorList.find((v: any) => v.name === user?.organisation)) : null;
   const ownClubCityId = ownClub ? (typeof ownClub.city === 'object' ? ownClub.city?._id : ownClub.city) : '';
   const ownClubCityName = ownClub ? (typeof ownClub.city === 'object' ? ownClub.city?.city_name : '') : '';
   const getVendorName = (id: string) => vendorList.find((v: any) => (v._id || v.id) === id)?.name || '';
@@ -676,7 +677,7 @@ export default function Events() {
     else if (filterStatus !== 'ALL')       matchesStatus = e.status === filterStatus;
     const matchesCity = filterCity === 'ALL' || (e.city || '').toLowerCase() === filterCity.toLowerCase();
     // Club Admin only sees their own events
-    const _ownId = vendorList.find((v: any) => v.name === user?.organisation)?._id;
+    const _ownId = user?.vendorId || vendorList.find((v: any) => v.name === user?.organisation)?._id;
     const matchesOrg = (user?.role !== 'CLUB_ADMIN') || (e.vendor_id?.name === user?.organisation || (!!_ownId && String(getVendorId(e)) === String(_ownId)));
     return matchesSearch && matchesStatus && matchesCity && matchesOrg;
   }).sort((a: any, b: any) => {
@@ -1678,7 +1679,7 @@ export default function Events() {
                           ) : (
                             <div className="relative">
                               
-                              <SingleSelectDropdown value={eventFormData.vendor_id || eventFormData.venue_id} onChange={(vendorId) => { const selectedVendor = vendorList.find((v: any) => (v._id || v.id) === vendorId); setEventFormData({ ...eventFormData, vendor_id: vendorId, venue_id: vendorId, capacity: selectedVendor?.capacity ? String(selectedVendor.capacity) : eventFormData.capacity }); }} options={(isEventAdmin || user?.role === "CLUB_ADMIN" ? vendorList.filter((v: any) => v.name === user?.organisation) : vendorList).map((v: any) => ({ label: v.name, value: v._id || v.id }))} placeholder="Select organiser / venue..." />
+                              <SingleSelectDropdown value={eventFormData.vendor_id || eventFormData.venue_id} onChange={(vendorId) => { const selectedVendor = vendorList.find((v: any) => (v._id || v.id) === vendorId); setEventFormData({ ...eventFormData, vendor_id: vendorId, venue_id: vendorId, capacity: selectedVendor?.capacity ? String(selectedVendor.capacity) : eventFormData.capacity }); }} options={(isEventAdmin || user?.role === "CLUB_ADMIN" ? vendorList.filter((v: any) => (v._id || v.id) === user?.vendorId || v.name === user?.organisation) : vendorList).map((v: any) => ({ label: v.name, value: v._id || v.id }))} placeholder="Select organiser / venue..." />
                             </div>
                           )}
                         </div>

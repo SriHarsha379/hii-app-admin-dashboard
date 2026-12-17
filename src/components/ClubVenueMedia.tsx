@@ -50,7 +50,7 @@ export default function ClubVenueMedia() {
     enabled: Boolean(token),
   });
 
-  const myVendor = Array.isArray(vendors) ? vendors.find((v: any) => v.name === user?.organisation) : null;
+  const myVendor = Array.isArray(vendors) ? (vendors.find((v: any) => (v._id || v.id) === user?.vendorId) || vendors.find((v: any) => v.name === user?.organisation)) : null;
   const venue = (Array.isArray(venues) ? venues : []).find((v: any) => {
     const vid = typeof v.vendor_id === 'object' ? v.vendor_id?._id : v.vendor_id;
     return myVendor && vid === myVendor._id;
