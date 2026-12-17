@@ -281,7 +281,7 @@ export default function NormalAdminProfile() {
                       {Array.isArray(event.genre) && event.genre.length > 0 && (
                         <div className="flex gap-1">
                           {event.genre.slice(0, 2).map((g: string) => (
-                            <span key={g} className="px-2 py-0.5 rounded bg-primary/10 text-primary text-[8px] font-black uppercase border border-primary/20">
+                            <span key={g} className="px-3 py-1 bg-white/10 backdrop-blur-md rounded-full text-[8px] font-black text-white uppercase tracking-[0.2em] border border-white/10">
                               {g}
                             </span>
                           ))}
