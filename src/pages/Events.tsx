@@ -322,7 +322,7 @@ export default function Events() {
   }, [creationStep, isCreatingEvent]);
 
   const blankForm = {
-    title: '', city: '', venue_id: '', vendor_id: '',
+    title: '', city: '', venue_id: '', vendor_id: '', capacity: '',
     genre: [] as string[], event_type: [] as string[],
     date: '', end_date: '', is_multi_day: false, start_time: '', end_time: '', description: '', is_recurring: false, recurrence_frequency: 'weekly', recurrence_days: [] as string[],
     address: '', latitude: '', longitude: '',
@@ -511,6 +511,7 @@ export default function Events() {
     body.append('latitude', eventFormData.latitude || '0');
     body.append('longitude', eventFormData.longitude || '0');
     if (eventFormData.vendor_id) body.append('vendor_id', eventFormData.vendor_id);
+    if (eventFormData.capacity) body.append('capacity', eventFormData.capacity);
     // FIX: genre was collected in the form but never appended to the
     // multipart body, so it was silently discarded on every save.
     if (Array.isArray(eventFormData.genre) && eventFormData.genre.length > 0) {
@@ -873,7 +874,7 @@ export default function Events() {
           )}
           {/* ✅ Create Event */}
           <button
-            onClick={() => { setEventFormData({ ...blankForm, vendor_id: ownVendor?._id || '', venue_id: ownVendor?._id || '' }); setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]); setIsEditingEvent(false); setIsCreatingEvent(true); setCreationStep(1); setSubmitError(''); setModalKey(k => k + 1); }}
+            onClick={() => { setEventFormData({ ...blankForm, vendor_id: ownVendor?._id || '', venue_id: ownVendor?._id || '', capacity: ownVendor?.capacity ? String(ownVendor.capacity) : '' }); setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]); setIsEditingEvent(false); setIsCreatingEvent(true); setCreationStep(1); setSubmitError(''); setModalKey(k => k + 1); }}
             className="px-6 py-3 rounded-2xl bg-gradient-to-br from-primary to-purple-600 text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2"
           >
             <Plus className="w-4 h-4" /> Create Event
@@ -1662,7 +1663,7 @@ export default function Events() {
                           ) : (
                             <div className="relative">
                               
-                              <SingleSelectDropdown value={eventFormData.vendor_id || eventFormData.venue_id} onChange={(vendorId) => setEventFormData({ ...eventFormData, vendor_id: vendorId, venue_id: vendorId })} options={(isEventAdmin || user?.role === "CLUB_ADMIN" ? vendorList.filter((v: any) => v.name === user?.organisation) : vendorList).map((v: any) => ({ label: v.name, value: v._id || v.id }))} placeholder="Select organiser / venue..." />
+                              <SingleSelectDropdown value={eventFormData.vendor_id || eventFormData.venue_id} onChange={(vendorId) => { const selectedVendor = vendorList.find((v: any) => (v._id || v.id) === vendorId); setEventFormData({ ...eventFormData, vendor_id: vendorId, venue_id: vendorId, capacity: selectedVendor?.capacity ? String(selectedVendor.capacity) : eventFormData.capacity }); }} options={(isEventAdmin || user?.role === "CLUB_ADMIN" ? vendorList.filter((v: any) => v.name === user?.organisation) : vendorList).map((v: any) => ({ label: v.name, value: v._id || v.id }))} placeholder="Select organiser / venue..." />
                             </div>
                           )}
                         </div>
