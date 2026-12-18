@@ -41,6 +41,7 @@ import {
   ArrowUp,
   ArrowDown,
   ArrowUpDown,
+  Lock,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -1661,10 +1662,10 @@ export default function Events() {
                         <div className="space-y-3">
                           <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">City</label>
                           {isClubAdmin ? (
-                            <div className="flex items-center gap-3 py-4 pl-6 pr-8 rounded-2xl text-sm bg-[#09090B] border border-white/5 text-white/60">
+                            <div className="flex items-center gap-3 py-4 pl-6 pr-8 rounded-2xl text-sm bg-[#09090B] border border-white/5 text-white/60" title="Locked to your club">
                               <MapPin className="text-white/20 w-4 h-4 shrink-0" />
                               <span className="truncate">{ownClubCityName || 'Your club\'s city'}</span>
-                              <span className="ml-auto text-[9px] font-black uppercase tracking-widest text-white/20 shrink-0">Locked to your club</span>
+                              <Lock className="ml-auto text-white/15 w-3.5 h-3.5 shrink-0" />
                             </div>
                           ) : (
                             <SingleSelectDropdown value={eventFormData.city} onChange={(val) => setEventFormData({ ...eventFormData, city: val })} options={cities?.slice().sort((a: any, b: any) => (a.city_name || '').localeCompare(b.city_name || '')).map((c: any) => ({ label: c.city_name, value: c._id })) || []} placeholder="Select city" />
@@ -1673,10 +1674,10 @@ export default function Events() {
                         <div className="space-y-3">
                           <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Vendor / Organizer</label>
                           {isEventAdmin ? (
-                            <div className="flex items-center gap-3 py-4 pl-6 pr-8 rounded-2xl text-sm bg-[#09090B] border border-white/5 text-white/60">
+                            <div className="flex items-center gap-3 py-4 pl-6 pr-8 rounded-2xl text-sm bg-[#09090B] border border-white/5 text-white/60" title="Locked to your account">
                               <Building2 className="text-white/20 w-4 h-4 shrink-0" />
                               <span className="truncate">{ownVendor?.name || user?.organisation || 'Your organisation'}</span>
-                              <span className="ml-auto text-[9px] font-black uppercase tracking-widest text-white/20 shrink-0">Locked to your account</span>
+                              <Lock className="ml-auto text-white/15 w-3.5 h-3.5 shrink-0" />
                             </div>
                           ) : (
                             <div className="relative">
