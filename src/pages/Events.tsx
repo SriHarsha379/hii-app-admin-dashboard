@@ -1319,7 +1319,7 @@ export default function Events() {
                       icon: Building2,
                       color: '#2DFF9A',
                       label: 'Venue',
-                      value: selectedEvent.venue_name || getVendorName(getVendorId(selectedEvent)) || selectedEvent.city || '—',
+                      value: getVendorName(getVendorId(selectedEvent)) || selectedEvent.venue_name || selectedEvent.city || '—',
                     },
                   ].map(({ icon: Icon, color, label, value }) => (
                     <div key={label} className="flex items-center gap-3">
@@ -1561,7 +1561,7 @@ export default function Events() {
                     { label: 'Date',     value: showAnalytics.date        ? new Date(showAnalytics.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '—' },
                     { label: 'Time',     value: showAnalytics.start_time  ? `${showAnalytics.start_time}${showAnalytics.end_time ? ` – ${showAnalytics.end_time}` : ''}` : '—' },
                     { label: 'City',     value: showAnalytics.city        || '—' },
-                    { label: 'Venue',    value: showAnalytics.venue_name  || getVendorName(getVendorId(showAnalytics)) || '—' },
+                    { label: 'Venue',    value: getVendorName(getVendorId(showAnalytics)) || showAnalytics.venue_name || '—' },
                     { label: 'Ticketing',value: showAnalytics.ticketing_link || 'No link provided' },
                   ].map(({ label, value }) => (
                     <div key={label} className="flex justify-between text-[11px]">
