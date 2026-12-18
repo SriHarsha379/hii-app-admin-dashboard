@@ -826,6 +826,7 @@ export default function Events() {
         ? [...event.gallery_images, '', '', '', ''].slice(0, 4)
         : ['', '', '', ''],
       ticketing_link: event.ticketing_link || '',
+      capacity: event.capacity != null ? String(event.capacity) : '',
     };
 
     // Set form data BEFORE opening modal so it renders with data already in place
