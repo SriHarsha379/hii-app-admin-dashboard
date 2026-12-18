@@ -23,7 +23,7 @@ import {
   Sparkles,
   ArrowRight,
   Layers,
-  Plus
+  Plus,
   Users,
 } from 'lucide-react';
 import { cn, apiErrorMessage } from '../lib/utils';
