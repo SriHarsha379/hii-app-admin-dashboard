@@ -393,6 +393,11 @@ export default function Events() {
   }, [searchParams, events]);
 
   // ✅ Pending events for approval
+  // SECURITY FIX: this query had no role check at all — it fired for
+  // every logged-in user, and the backend had no check either (fixed
+  // separately in getPendingEvents), so any Club/Event Admin could see
+  // and act on every other organisation's pending events.
+  const canSeePendingEvents = user?.role === 'SUPER_ADMIN' || user?.role === 'NORMAL_ADMIN';
   const { data: pendingEvents, refetch: refetchPending } = useQuery({
     queryKey: ['pendingEvents'],
     queryFn: async () => {
@@ -400,6 +405,7 @@ export default function Events() {
       const json = await res.json();
       return Array.isArray(json.data) ? json.data : [];
     },
+    enabled: canSeePendingEvents,
   });
 
   const approveEventMutation = useMutation({
@@ -953,7 +959,7 @@ export default function Events() {
         </div>
 
         {/* ✅ Pending Events Approval Section */}
-        {pendingEvents && pendingEvents.length > 0 && (
+        {canSeePendingEvents && pendingEvents && pendingEvents.length > 0 && (
           <div className="rounded-2xl border border-amber-500/20 bg-amber-500/[0.03] p-5 space-y-4">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
