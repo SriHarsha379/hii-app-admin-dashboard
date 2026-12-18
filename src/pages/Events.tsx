@@ -793,7 +793,7 @@ export default function Events() {
     // Build the pre-filled form FIRST before opening the modal
     const filled = {
       id:            eventId(event),
-      title:         event.title        || '',
+      title:         event.venue_name    || event.title || '',
       city:          (typeof event.city_id === 'object' && event.city_id)
                        ? (event.city_id._id || event.city_id.id || '')
                        : (typeof event.city === 'object' && event.city)
@@ -1649,6 +1649,7 @@ export default function Events() {
                     <FormSection title="Event Details" icon={<User className="w-4 h-4" />}>
                       <div className="space-y-8">
                         <RefinedField label="Event Title" name="title" value={eventFormData.title} onChange={(e: any) => setEventFormData({ ...eventFormData, title: e.target.value })} placeholder="Enter event title" icon={<Zap className="w-4 h-4" />} />
+                        <RefinedField label="Capacity" name="capacity" type="number" value={eventFormData.capacity} onChange={(e: any) => setEventFormData({ ...eventFormData, capacity: e.target.value })} placeholder="Auto-filled from venue, or enter manually" icon={<Users className="w-4 h-4" />} />
                         <div className="space-y-3">
                           <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Event Description</label>
                           <textarea rows={4} value={eventFormData.description} onChange={(e) => setEventFormData({ ...eventFormData, description: e.target.value })} placeholder="Describe the aesthetic and soundscape…" className="w-full bg-[#09090B] border border-white/5 rounded-[32px] px-8 py-6 text-sm text-white focus:outline-none focus:border-primary/50 transition-all hover:border-white/10 resize-none placeholder:text-white/10" />

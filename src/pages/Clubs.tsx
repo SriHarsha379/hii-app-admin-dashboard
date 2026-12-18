@@ -499,8 +499,9 @@ export default function Clubs() {
 
   const handleEditEvent = (event: any) => {
     setEventFormData({
-      title: event.title || '', city: event.city || clubData?.city || '',
+      title: event.venue_name || event.title || '', city: event.city || clubData?.city || '',
       venue_id: event.venue_id || clubData?.id || '',
+      capacity: event.capacity != null ? String(event.capacity) : '',
       genre: Array.isArray(event.genre) ? event.genre : (event.category ? [event.category] : []),
       event_type: Array.isArray(event.event_type) ? event.event_type : [],
       date: event.date ? new Date(event.date).toISOString().split('T')[0] : '',

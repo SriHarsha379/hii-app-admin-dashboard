@@ -73,7 +73,10 @@ export default function ClubAdminProfile() {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
-      return json.data ?? [];
+      // Event's real title field is venue_name — there's no `title` field
+      // on the backend schema at all. Same fix as NormalAdminProfile.tsx.
+      const list = Array.isArray(json.data) ? json.data : [];
+      return list.map((e: any) => ({ ...e, title: e.venue_name || e.title || 'Untitled event' }));
     }
   });
 

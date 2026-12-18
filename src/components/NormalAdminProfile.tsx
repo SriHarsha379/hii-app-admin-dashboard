@@ -39,7 +39,12 @@ export default function NormalAdminProfile() {
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/event/get_all_event`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
-      return json.data ?? [];
+      // The Event schema's real title field is venue_name — there's no
+      // `title` field on the backend at all, so these cards were rendering
+      // blank where a title should be. Normalize it the same way Events.tsx
+      // and Clubs.tsx already do.
+      const list = Array.isArray(json.data) ? json.data : [];
+      return list.map((e: any) => ({ ...e, title: e.venue_name || e.title || 'Untitled event' }));
     },
   });
 

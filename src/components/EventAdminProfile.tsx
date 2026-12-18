@@ -46,7 +46,7 @@ export default function EventAdminProfile() {
       const json = await res.json();
       return (Array.isArray(json.data) ? json.data : []).map((e: any) => ({
         ...e,
-        title: e.title || e.venue_name || '',
+        title: e.venue_name || e.title || 'Untitled event',
         date: e.date || e.start_date || '',
         poster_url: e.venue_image || e.poster_url || '',
       }));
