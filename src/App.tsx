@@ -90,7 +90,10 @@ const ProtectedRoute = ({
   });
 
   if (isLoading) return <div className="min-h-screen flex items-center justify-center bg-[#0B0B0F] text-white font-bold uppercase tracking-widest text-xs">Loading...</div>;
-  if (!user) return <Navigate to="/login" replace />;
+  // Preserve where the person was trying to go (e.g. a claim link) so
+  // Login/Signup can send them back there after authenticating, instead of
+  // dropping them at the dashboard home and losing the original link.
+  if (!user) return <Navigate to={`/login?redirect=${encodeURIComponent(pathname)}`} replace />;
   if (requireSuperAdmin && user.role !== 'SUPER_ADMIN') return <Navigate to="/" replace />;
 
   // Onboarding check for CLUB_ADMIN

@@ -17,6 +17,14 @@ export default function Login() {
 
   const [searchParams] = useSearchParams();
   const sessionExpired = searchParams.get('reason') === 'expired';
+  // Where to send them after login, if they were bounced here from a
+  // protected page (e.g. a claim-club/claim-organiser link). Only accept
+  // a same-site path — never an absolute URL or a "//" protocol-relative
+  // one — so this can't be used to redirect someone off-site.
+  const redirectParam = searchParams.get('redirect');
+  const redirectTo = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+    ? redirectParam
+    : '/';
   // NEW: handles the 2FA challenge step — if the account has 2FA enabled,
   // /auth/login returns a pending token instead of a real session, and
   // this second step submits the authenticator code to /auth/verify-2fa.
@@ -49,7 +57,7 @@ if (result.data?.requires_2fa) {
 
 const { token, ...user } = result.data;
 login(token, user);
-navigate('/');
+navigate(redirectTo);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -73,7 +81,7 @@ navigate('/');
       }
       const { token, ...user } = result.data;
       login(token, user);
-      navigate('/');
+      navigate(redirectTo);
     } catch (err: any) {
       setError(err.message);
     } finally {

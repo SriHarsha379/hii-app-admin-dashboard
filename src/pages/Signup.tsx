@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Lock, Mail, User, Zap, ArrowRight, Loader2, Building2, Layers, ShieldCheck, Eye } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -29,6 +29,14 @@ export default function Signup() {
   const [showConfirmPw, setShowConfirmPw] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Same redirect-preservation as Login.tsx — if someone was bounced here
+  // from a claim link with no account yet, send them back to it after
+  // signup instead of dropping them at the dashboard home.
+  const redirectParam = searchParams.get('redirect');
+  const redirectTo = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+    ? redirectParam
+    : '/';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,7 +82,7 @@ export default function Signup() {
       login(token, user);
       // ProtectedRoute picks up from here — no organisation yet means
       // it redirects straight into the matching onboarding form.
-      navigate('/');
+      navigate(redirectTo);
     } catch (err: any) {
       setError(err.message);
     } finally {
