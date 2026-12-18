@@ -136,6 +136,21 @@ const ProtectedRoute = ({
     }
   }
 
+  // The pending-approval page itself was excluded from the check above
+  // (to avoid a redirect loop while genuinely still pending), but that
+  // meant once Super Admin approved the account, nothing ever re-checked
+  // and moved the user off this page — clicking "Check Status" refetched
+  // is_verified correctly, but there was no logic watching that value to
+  // actually navigate away. If they're sitting on /pending-approval and
+  // verification has since come through, send them to the dashboard.
+  if (
+    isPendingApprovalPage &&
+    (user.role === 'CLUB_ADMIN' || user.role === 'EVENT_ADMIN') &&
+    ownVendorStatus?.is_verified
+  ) {
+    return <Navigate to="/" replace />;
+  }
+
   if (allowedRoles && !allowedRoles.includes(user.role)) return <Navigate to="/" replace />;
 
   return <>{children}</>;
