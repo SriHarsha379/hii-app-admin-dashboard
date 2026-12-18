@@ -706,21 +706,32 @@ export default function ClubOnboarding() {
                 animate={{ opacity: 1, y: 0 }}
                 className="glass-card p-6 rounded-2xl border border-white/5 hover:border-white/20 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
               >
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center text-white border border-white/10">
+                <div className="flex items-center gap-4 min-w-0 flex-1">
+                  <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center text-white border border-white/10 shrink-0">
                     <Building2 className="w-8 h-8" />
                   </div>
-                  <div>
-                    <h3 className="text-xl font-black text-white uppercase">{club.name}</h3>
-                    <p className="text-xs text-muted-foreground flex items-center gap-1 font-bold uppercase tracking-wider">
-                      <MapPin className="w-3 h-3" />
-                      {/* FIXED: city comes back as a populated
-                          {_id, city_name} object for most real vendors,
-                          not a plain string — rendering it directly
-                          crashed the whole page (React error #31:
-                          "Objects are not valid as a React child"). */}
-                      {(club.city_id?.city_name || (typeof club.city === 'object' ? club.city?.city_name : club.city)) || 'City not set'} — {club.address}
-                    </p>
+                  <div className="min-w-0">
+                    {/* This search only ever returns raw Venue records
+                        (venue/get_all_venues), which use venue_name, not
+                        name — rendering club.name directly showed a blank
+                        heading with only the address line below it. */}
+                    <h3 className="text-xl font-black text-white uppercase truncate">
+                      {club.venue_name || club.name || 'Unnamed Club'}
+                    </h3>
+                    <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                      <span className="px-2.5 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-widest shrink-0">
+                        {/* FIXED: city comes back as a populated
+                            {_id, city_name} object for most real vendors,
+                            not a plain string — rendering it directly
+                            crashed the whole page (React error #31:
+                            "Objects are not valid as a React child"). */}
+                        {(club.city_id?.city_name || (typeof club.city === 'object' ? club.city?.city_name : club.city)) || 'City not set'}
+                      </span>
+                      <p className="text-xs text-muted-foreground flex items-center gap-1 font-medium truncate">
+                        <MapPin className="w-3 h-3 shrink-0" />
+                        <span className="truncate">{club.address}</span>
+                      </p>
+                    </div>
                   </div>
                 </div>
                 <button
