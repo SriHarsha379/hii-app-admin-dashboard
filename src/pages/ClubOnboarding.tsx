@@ -517,16 +517,22 @@ export default function ClubOnboarding() {
   // ── Claim search ───────────────────────────────────────────────────────────
 
   const [claimSearch, setClaimSearch] = useState('');
-  const filteredClaimableClubs = (Array.isArray(claimableClubs) ? claimableClubs : []).filter(
-    (club: any) => {
+  const filteredClaimableClubs = (Array.isArray(claimableClubs) ? claimableClubs : [])
+    .filter((club: any) => {
+      // A venue with a vendor_id is already linked to a real, claimed
+      // Vendor account — showing "Claim This Club" for it just leads to
+      // "already claimed" errors. Only unclaimed venues belong here.
+      const vid = typeof club.vendor_id === 'object' ? club.vendor_id?._id : club.vendor_id;
+      return !vid;
+    })
+    .filter((club: any) => {
       const q = claimSearch.trim().toLowerCase();
       // FIX: club.city is a populated {_id, city_name} object — calling
-    // .toLowerCase() on it threw TypeError, crashing the Claim screen on
-    // any search keystroke.
-    const cityStr = club.city_id?.city_name || (typeof club.city === 'object' ? (club.city?.city_name || '') : (club.city || ''));
-    return !q || (club.name || club.venue_name || '').toLowerCase().includes(q) || (club.address || '').toLowerCase().includes(q) || cityStr.toLowerCase().includes(q);
-    }
-  );
+      // .toLowerCase() on it threw TypeError, crashing the Claim screen on
+      // any search keystroke.
+      const cityStr = club.city_id?.city_name || (typeof club.city === 'object' ? (club.city?.city_name || '') : (club.city || ''));
+      return !q || (club.name || club.venue_name || '').toLowerCase().includes(q) || (club.address || '').toLowerCase().includes(q) || cityStr.toLowerCase().includes(q);
+    });
 
   // ── Success screen ─────────────────────────────────────────────────────────
 
@@ -692,11 +698,25 @@ export default function ClubOnboarding() {
               className="w-full bg-white/5 border border-white/10 rounded-2xl pl-12 pr-6 py-4 text-white focus:outline-none focus:border-primary transition-all text-lg font-medium"
             />
           </div>
+          {!isLoadingClubs && claimSearch && (
+            <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest">
+              {filteredClaimableClubs.length} {filteredClaimableClubs.length === 1 ? 'club' : 'clubs'} found
+            </p>
+          )}
           <div className="grid gap-4">
             {isLoadingClubs && (
-              <div className="flex items-center justify-center py-12 text-muted-foreground">
-                <Loader2 className="w-6 h-6 animate-spin" />
-              </div>
+              <>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="glass-card p-6 rounded-2xl border border-white/5 flex items-center gap-4 animate-pulse">
+                    <div className="w-16 h-16 rounded-xl bg-white/5 shrink-0" />
+                    <div className="flex-1 space-y-3">
+                      <div className="h-4 w-1/3 bg-white/5 rounded" />
+                      <div className="h-3 w-2/3 bg-white/5 rounded" />
+                    </div>
+                    <div className="h-10 w-32 bg-white/5 rounded-xl shrink-0" />
+                  </div>
+                ))}
+              </>
             )}
             {!isLoadingClubs && filteredClaimableClubs.map((club: any) => (
               <motion.div
@@ -704,7 +724,8 @@ export default function ClubOnboarding() {
                 layout
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
-                className="glass-card p-6 rounded-2xl border border-white/5 hover:border-white/20 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-6"
+                onClick={() => submittingId === null && handleClaim(club)}
+                className="glass-card p-6 rounded-2xl border border-white/5 hover:border-white/20 hover:bg-white/[0.02] transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-6 cursor-pointer"
               >
                 <div className="flex items-center gap-4 min-w-0 flex-1">
                   <div className="w-16 h-16 rounded-xl bg-gradient-to-br from-primary/20 to-purple-500/20 flex items-center justify-center text-white border border-white/10 shrink-0">
@@ -735,9 +756,9 @@ export default function ClubOnboarding() {
                   </div>
                 </div>
                 <button
-                  onClick={() => handleClaim(club)}
+                  onClick={(e) => { e.stopPropagation(); handleClaim(club); }}
                   disabled={submittingId !== null}
-                  className="w-full md:w-auto px-10 py-3 rounded-xl bg-primary text-white text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all shadow-lg hover:scale-105 disabled:opacity-50"
+                  className="w-full md:w-auto px-10 py-3 rounded-xl bg-primary text-white text-[10px] font-black uppercase tracking-widest hover:bg-primary/90 transition-all shadow-lg hover:scale-105 disabled:opacity-50 shrink-0"
                 >
                   {submittingId === club.id ? 'Claiming...' : 'Claim This Club'}
                 </button>
