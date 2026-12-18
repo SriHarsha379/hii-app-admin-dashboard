@@ -40,7 +40,13 @@ export default function EventProfilePreview({ onClose, eventData, hideCloseButto
       date: (base.date || base.start_date) ? (isNaN(new Date(base.date || base.start_date).getTime()) ? (base.date || base.start_date) : new Date(base.date || base.start_date).toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' })) : 'Date not set',
       time: base.start_time ? `${base.start_time}${base.end_time ? ` – ${base.end_time}` : ''}` : 'Time not set',
       location: base.address || base.city || 'Location not set',
-      venue: base.venue_name || base.venue || 'Venue not set',
+      // venue_name is actually where the Event Title gets stored on the
+      // backend (a field-naming collision, not a typo) — it is NOT the
+      // physical venue. The real venue/club is vendor_id (populated as
+      // {_id, name} by the list API). Prefer that; venue_name/venue are
+      // kept only as a last-resort fallback for any legacy event with no
+      // vendor_id set at all.
+      venue: (typeof base.vendor_id === 'object' && base.vendor_id?.name) || base.venue || 'Venue not set',
       followers: String(base.follower_count || base.rsvp_count || base.attendees || base.likes || 0),
       capacity: (base.capacity != null && base.capacity !== '') ? String(base.capacity) : (base.max_capacity != null ? String(base.max_capacity) : 'Not set'),
       about: base.description || base.about || 'No description available.',
