@@ -32,7 +32,7 @@ import { API_BASE } from '../lib/apiConfig';
 export default function ClaimClubForm() {
   const navigate = useNavigate();
   const { clubId } = useParams();
-  const { token, updateUser } = useAuth();
+  const { token, updateUser, user } = useAuth();
   const [isSuccess, setIsSuccess] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isSticky, setIsSticky] = useState(false);
@@ -141,8 +141,8 @@ export default function ClaimClubForm() {
       name: club.name || '',
       city: (typeof club.city === 'object' ? club.city?.city_name : club.city) || '',
       address: club.address || '',
-      email: club.email || '',
-      phone: club.phone_number || '',
+      email: club.email || (club._isUnclaimedVenue ? (user?.email || '') : ''),
+      phone: club.phone_number || (club._isUnclaimedVenue ? (user?.phone_number || '') : ''),
       contactPerson: club.contact_person || '',
       categoryIds,
       capacity: club.capacity ? String(club.capacity) : '',
@@ -225,7 +225,13 @@ export default function ClaimClubForm() {
       // so logging in again sent the club admin back to onboarding).
       const claimRes = await fetch(`${API_BASE}/vendor/claim/${club._id}`, {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          ...(club?._isUnclaimedVenue ? { 'Content-Type': 'application/json' } : {}),
+        },
+        ...(club?._isUnclaimedVenue
+          ? { body: JSON.stringify({ email: formData.email, phone_number: formData.phone }) }
+          : {}),
       });
       const claimJson = await claimRes.json().catch(() => ({}));
       if (!claimRes.ok || claimJson.success === false) {
