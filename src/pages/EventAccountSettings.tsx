@@ -145,6 +145,16 @@ export default function EventAccountSettings() {
       businessPhone: myVendor?.phone_number || '',
       website: myVendor?.website || '',
       address: myVendor?.address || '',
+      // FIXED: same gap as the rest of this effect — socialLinks always
+      // fell back to INITIAL_DATA's empty strings, even when myVendor
+      // genuinely had saved values (see the matching save-side fix in
+      // handleConfirmSubmitForReview).
+      socialLinks: {
+        instagram: myVendor?.social_instagram || '',
+        linkedin: myVendor?.social_linkedin || '',
+        facebook: myVendor?.social_facebook || '',
+        youtube: myVendor?.social_youtube || '',
+      },
     };
     setInitialData(next);
     setFormData(next);
@@ -250,6 +260,13 @@ export default function EventAccountSettings() {
         email: formData.businessEmail,
         phone_number: formData.businessPhone,
         website: formData.website,
+        // FIXED: socialLinks were collected on screen (and even tracked
+        // by hasBox1Changes) but never actually sent — the backend had no
+        // fields to save them into until now (see VendorModel.js).
+        social_instagram: formData.socialLinks.instagram,
+        social_linkedin: formData.socialLinks.linkedin,
+        social_facebook: formData.socialLinks.facebook,
+        social_youtube: formData.socialLinks.youtube,
       });
       setInitialData((prev: any) => ({
         ...prev,
@@ -259,6 +276,7 @@ export default function EventAccountSettings() {
         businessEmail: formData.businessEmail,
         businessPhone: formData.businessPhone,
         website: formData.website,
+        socialLinks: { ...formData.socialLinks },
       }));
       setShowApprovalDialog(false);
     } catch (err: any) {
