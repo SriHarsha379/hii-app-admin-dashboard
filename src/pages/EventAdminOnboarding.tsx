@@ -24,6 +24,7 @@ import {
   ArrowRight,
   Layers,
   Plus
+  Users,
 } from 'lucide-react';
 import { cn, apiErrorMessage } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
@@ -38,6 +39,7 @@ const INITIAL_DATA = {
   phone: '',
   companyName: '',
   companyType: '',
+  capacity: '',
   description: '',
   yearEstablished: '',
   city: '',
@@ -307,6 +309,7 @@ export default function EventAdminOnboarding() {
       body.append('address', formData.address || 'Not provided');
       body.append('password', formData.password);
       body.append('vendor_type', 'event_organizer');
+      body.append('capacity', formData.capacity || '');
       body.append('contact_person', formData.fullName || '');
       body.append('description', formData.description || '');
       body.append('registration_number', formData.registrationNumber || '');
@@ -597,6 +600,7 @@ export default function EventAdminOnboarding() {
                 </div>
               )}
               <RefinedField label="Business Type" name="companyType" value={formData.companyType} onChange={handleChange} readOnly={!isEditing} icon={<Layers className="w-4 h-4" />} />
+              <RefinedField label="Typical Event Capacity" name="capacity" type="number" value={formData.capacity} onChange={handleChange} readOnly={!isEditing} placeholder="e.g. 500" icon={<Users className="w-4 h-4" />} />
 
               <div className="md:col-span-2 space-y-4">
                 <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.3em] ml-1">Company Description</label>
