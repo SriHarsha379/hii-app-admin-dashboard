@@ -672,7 +672,20 @@ export default function Events() {
   });
 
   // ── Derived stats ──────────────────────────────────────────────────────────
-  const eventList        = Array.isArray(events) ? events.map((e: any) => ({ ...e, title: e.title || e.venue_name || e.event_name || 'Untitled' })) : [];
+  // FIXED: genre can come back as a JSON-encoded string (e.g.
+  // '["AFRO HOUSE","JAZZ"]') rather than a real array — every other
+  // normalization in this file already handles that case (see the
+  // separate genre-parsing logic elsewhere), but this one, the actual
+  // source for the main table/card list, never did — so genre rendered
+  // as a raw bracketed string instead of parsed, comma-joined values.
+  const parseGenre = (g: any) => {
+    if (Array.isArray(g)) return g;
+    if (typeof g === 'string' && g.startsWith('[')) {
+      try { return JSON.parse(g); } catch { return g ? [g] : []; }
+    }
+    return g ? [g] : [];
+  };
+  const eventList        = Array.isArray(events) ? events.map((e: any) => ({ ...e, title: e.title || e.venue_name || e.event_name || 'Untitled', genre: parseGenre(e.genre) })) : [];
 
   const filteredEvents = eventList.filter((e: any) => {
     const _name = (e.venue_name || e.title || e.event_name || '').toLowerCase();
