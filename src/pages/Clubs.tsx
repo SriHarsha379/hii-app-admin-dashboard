@@ -1033,7 +1033,13 @@ const approveEventMutation = useMutation({
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[
-            { label: 'Upcoming Events', value: clubEvents.filter((e: any) => new Date(e.date) >= new Date()).length, icon: Calendar, color: 'text-blue-400', bg: 'bg-blue-400/10' },
+            // Feature request: this page already duplicates "Upcoming
+            // Events" shown on the admin's own profile dashboard —
+            // replaced with Total/Active/Cancelled, matching the stat set
+            // already used on the main Events page.
+            { label: 'Total Events',  value: clubEvents.length, icon: Calendar, color: 'text-blue-400',    bg: 'bg-blue-400/10' },
+            { label: 'Active Events', value: clubEvents.filter((e: any) => e.status === 'ACTIVE').length, icon: Activity, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+            { label: 'Cancelled',     value: clubEvents.filter((e: any) => e.status === 'CANCELLED').length, icon: XCircle, color: 'text-red-400', bg: 'bg-red-400/10' },
           ].map(stat => (
             <div key={stat.label} className="glass-card p-6 rounded-3xl border border-white/5 bg-white/[0.02]">
               <div className={cn('w-12 h-12 rounded-2xl flex items-center justify-center mb-4', stat.bg)}>
