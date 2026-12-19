@@ -383,7 +383,26 @@ export default function AccountSettings() {
                     <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 text-center block">Exact Location</label>
                     <LocationPicker
                       value={{ address: formData.address, latitude: formData.latitude, longitude: formData.longitude }}
-                      onChange={(loc: any) => { setFormData(prev => ({ ...prev, address: loc.address || prev.address, latitude: loc.latitude != null ? String(loc.latitude) : '', longitude: loc.longitude != null ? String(loc.longitude) : '' })); if (isSaved) setIsSaved(false); }}
+                      onChange={(loc: any) => {
+                        // FIXED: this only ever updated formData, but
+                        // handleConfirmSubmitForReview's save payload reads
+                        // from the separate `location` state instead —
+                        // that state was only ever set once, from the
+                        // club's existing saved address at initial load,
+                        // so picking a new place here never reached the
+                        // actual save call. It silently sent the old
+                        // address/coordinates back to the server every
+                        // time, overwriting nothing and looking like the
+                        // change was discarded.
+                        const next = {
+                          address: loc.address || formData.address,
+                          latitude: loc.latitude != null ? String(loc.latitude) : '',
+                          longitude: loc.longitude != null ? String(loc.longitude) : '',
+                        };
+                        setFormData(prev => ({ ...prev, ...next }));
+                        setLocation(next);
+                        if (isSaved) setIsSaved(false);
+                      }}
                       placeholder="Search address or place..."
                     />
                   </div>
