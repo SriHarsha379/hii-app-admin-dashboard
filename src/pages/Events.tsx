@@ -371,11 +371,24 @@ export default function Events() {
   const navigate = useNavigate();
   useEffect(() => {
     if (searchParams.get('create') === '1') {
+      // FIXED: this entry point (the "+ Create Event" button on Clubs.tsx,
+      // navigating to /events?create=1) only opened the modal — it never
+      // ran the same auto-fill as the in-page "New Event" button does, so
+      // city/vendor_id/capacity all started blank for a Club/Event Admin,
+      // and City being required then blocked Publish with "Please fill in
+      // City" even though the Club's own city was known the whole time.
+      setEventFormData({
+        ...blankForm,
+        vendor_id: ownVendor?._id || ownClub?._id || '',
+        venue_id: ownVendor?._id || ownClub?._id || '',
+        capacity: (ownVendor?.capacity || ownClub?.capacity) ? String(ownVendor?.capacity || ownClub?.capacity) : '',
+        city: ownClubCityId || '',
+      });
       setIsCreatingEvent(true);
       setCreationStep(1);
       setSearchParams({}, { replace: true });
     }
-  }, []);
+  }, [ownVendor, ownClub, ownClubCityId]);
   useEffect(() => {
     if (user?.role === 'CLUB_ADMIN' && !searchParams.get('edit') && !searchParams.get('focus') && !searchParams.get('create')) navigate('/clubs', { replace: true });
   }, []);
