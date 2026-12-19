@@ -1104,6 +1104,19 @@ const approveEventMutation = useMutation({
                     ) : (
                       <>
                         <button onClick={e => { e.stopPropagation(); navigate('/events?edit=' + (event._id || event.id)); }} className="p-2 rounded-xl bg-white/5 text-muted-foreground hover:text-white hover:bg-white/10 transition-all"><Edit2 className="w-4 h-4" /></button>
+                        {event.status !== 'CANCELLED' && (
+                          <button onClick={async e => {
+                            e.stopPropagation();
+                            const reason = prompt('Reason for cancelling this event:');
+                            if (!reason || !reason.trim()) return;
+                            await fetch(`${API_BASE}/events/cancel/${event._id || event.id}`, {
+                              method: 'POST',
+                              headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ reason: reason.trim() }),
+                            });
+                            queryClient.invalidateQueries({ queryKey: ['events-admin'] });
+                          }} className="p-2 rounded-xl bg-white/5 text-muted-foreground hover:text-amber-400 hover:bg-amber-400/5 transition-all" title="Cancel Event"><Ban className="w-4 h-4" /></button>
+                        )}
                         <button onClick={async e => { e.stopPropagation(); if (!confirm('Delete this event?')) return; await fetch(`${API_BASE}/events/delete_event/${event._id || event.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }); queryClient.invalidateQueries({ queryKey: ['events-admin'] }); }} className="p-2 rounded-xl bg-white/5 text-muted-foreground hover:text-red-400 hover:bg-red-400/5 transition-all"><Trash2 className="w-4 h-4" /></button>
                       </>
                     )}
