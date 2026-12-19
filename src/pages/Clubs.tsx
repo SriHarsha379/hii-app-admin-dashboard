@@ -673,6 +673,11 @@ export default function Clubs() {
         poster_url: e.poster_url || e.venue_image || '',
         date: e.date || e.start_date || '',
         description: e.about || e.description || '',
+        // FIXED: raw events return city_id as a populated {_id, city_name}
+        // object (or occasionally a bare string) — reading it directly as
+        // `city` showed blank everywhere this normalized list was used,
+        // including the Analytics modal's "City" row.
+        city: (typeof e.city_id === 'object' && e.city_id) ? (e.city_id.city_name || '') : (e.city || ''),
       }));
     },
   });
