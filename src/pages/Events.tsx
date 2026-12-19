@@ -1469,7 +1469,7 @@ export default function Events() {
                     { label: 'Tickets Sold', value: showAnalytics.tickets_sold ?? '—' },
                     { label: 'Attendance',   value: showAnalytics.attendance   ?? 0   },
                     { label: 'Capacity %',   value: showAnalytics.capacity
-                        ? `${Math.round((showAnalytics.attendance / showAnalytics.capacity) * 100)}%`
+                        ? `${Math.round(((showAnalytics.attendance ?? 0) / showAnalytics.capacity) * 100)}%`
                         : '—' },
                   ].map((s) => (
                     <div key={s.label} className="bg-white/5 rounded-2xl p-4 border border-white/5">
