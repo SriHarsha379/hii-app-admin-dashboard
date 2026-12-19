@@ -370,29 +370,6 @@ export default function Events() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
   useEffect(() => {
-    if (searchParams.get('create') === '1') {
-      // FIXED: this entry point (the "+ Create Event" button on Clubs.tsx,
-      // navigating to /events?create=1) only opened the modal — it never
-      // ran the same auto-fill as the in-page "New Event" button does, so
-      // city/vendor_id/capacity all started blank for a Club/Event Admin,
-      // and City being required then blocked Publish with "Please fill in
-      // City" even though the Club's own city was known the whole time.
-      setEventFormData({
-        ...blankForm,
-        vendor_id: ownVendor?._id || ownClub?._id || '',
-        venue_id: ownVendor?._id || ownClub?._id || '',
-        capacity: (ownVendor?.capacity || ownClub?.capacity) ? String(ownVendor?.capacity || ownClub?.capacity) : '',
-        city: ownClubCityId || '',
-        address: ownVendor?.address || ownClub?.address || '',
-        latitude: (ownVendor?.latitude ?? ownClub?.latitude) != null ? String(ownVendor?.latitude ?? ownClub?.latitude) : '',
-        longitude: (ownVendor?.longitude ?? ownClub?.longitude) != null ? String(ownVendor?.longitude ?? ownClub?.longitude) : '',
-      });
-      setIsCreatingEvent(true);
-      setCreationStep(1);
-      setSearchParams({}, { replace: true });
-    }
-  }, [ownVendor, ownClub, ownClubCityId]);
-  useEffect(() => {
     if (user?.role === 'CLUB_ADMIN' && !searchParams.get('edit') && !searchParams.get('focus') && !searchParams.get('create')) navigate('/clubs', { replace: true });
   }, []);
   useEffect(() => {
@@ -488,6 +465,32 @@ export default function Events() {
   const ownClub = isClubAdmin ? (vendorList.find((v: any) => (v._id || v.id) === user?.vendorId) || vendorList.find((v: any) => v.name === user?.organisation)) : null;
   const ownClubCityId = ownClub ? (typeof ownClub.city === 'object' ? ownClub.city?._id : ownClub.city) : '';
   const ownClubCityName = ownClub ? (typeof ownClub.city === 'object' ? ownClub.city?.city_name : '') : '';
+
+  // FIXED: originally sat much earlier in the file (right after
+  // useSearchParams/useNavigate), but its dependency array references
+  // ownVendor/ownClub/ownClubCityId — a dependency array is evaluated
+  // immediately when useEffect() is called, not deferred like the
+  // callback body, so referencing consts not yet declared at that point
+  // in the same render threw "Cannot access before initialization" every
+  // time this page loaded. Moved down here, after those consts actually
+  // exist.
+  useEffect(() => {
+    if (searchParams.get('create') === '1') {
+      setEventFormData({
+        ...blankForm,
+        vendor_id: ownVendor?._id || ownClub?._id || '',
+        venue_id: ownVendor?._id || ownClub?._id || '',
+        capacity: (ownVendor?.capacity || ownClub?.capacity) ? String(ownVendor?.capacity || ownClub?.capacity) : '',
+        city: ownClubCityId || '',
+        address: ownVendor?.address || ownClub?.address || '',
+        latitude: (ownVendor?.latitude ?? ownClub?.latitude) != null ? String(ownVendor?.latitude ?? ownClub?.latitude) : '',
+        longitude: (ownVendor?.longitude ?? ownClub?.longitude) != null ? String(ownVendor?.longitude ?? ownClub?.longitude) : '',
+      });
+      setIsCreatingEvent(true);
+      setCreationStep(1);
+      setSearchParams({}, { replace: true });
+    }
+  }, [ownVendor, ownClub, ownClubCityId]);
   const getVendorName = (id: string) => vendorList.find((v: any) => (v._id || v.id) === id)?.name || '';
 
   // ── Mutations ──────────────────────────────────────────────────────────────
