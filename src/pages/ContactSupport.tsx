@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
-import { Send, MessageSquare, Clock, CheckCircle2 } from 'lucide-react';
+import { Send, MessageSquare, Clock, CheckCircle2, Trash2 } from 'lucide-react';
 import { API_BASE } from '../lib/apiConfig';
 
 // Club admins and event organisers contact Hii support here (their requests
@@ -61,6 +61,21 @@ export default function ContactSupport() {
     onSuccess: () => {
       setDescription('');
       setNotice({ ok: true, text: "Request sent. We'll get back to you soon." });
+      queryClient.invalidateQueries({ queryKey: ['my-support-requests'] });
+    },
+  });
+
+  const deleteRequest = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`${API_BASE}/support-requests/delete/${id}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json();
+      if (!res.ok || json.success === false) throw new Error(json.message || 'Could not delete this request');
+      return json;
+    },
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['my-support-requests'] });
     },
     onError: (e: any) => setNotice({ ok: false, text: String(e?.message || e) }),
@@ -127,7 +142,22 @@ export default function ContactSupport() {
                     <p className="text-sm text-white/90 mt-1 whitespace-pre-wrap">{r.admin_reply}</p>
                   </div>
                 )}
-                <p className="text-[10px] text-muted-foreground mt-2">{r.createdAt ? new Date(r.createdAt).toLocaleString() : ''}</p>
+                <div className="flex items-center justify-between mt-2">
+                  <p className="text-[10px] text-muted-foreground">{r.createdAt ? new Date(r.createdAt).toLocaleString() : ''}</p>
+                  {/* P6: Club/Event Admins previously had no way to remove
+                      their own resolved requests at all — the only
+                      delete option existed on the Super Admin side. */}
+                  {(r.status === 'Resolve' || r.status === 'Closed') && (
+                    <button
+                      type="button"
+                      onClick={() => { if (confirm('Delete this request?')) deleteRequest.mutate(r._id); }}
+                      disabled={deleteRequest.isPending}
+                      className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-red-400 transition-colors flex items-center gap-1"
+                    >
+                      <Trash2 className="w-3 h-3" /> Delete
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
