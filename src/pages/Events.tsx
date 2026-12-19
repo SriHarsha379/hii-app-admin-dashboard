@@ -42,6 +42,7 @@ import {
   ArrowDown,
   ArrowUpDown,
   Lock,
+  Ban,
 } from 'lucide-react';
 import {
   AreaChart,
@@ -215,9 +216,9 @@ function DeleteConfirmDialog({ event, onConfirm, onCancel, isDeleting }: { event
 }
 
 // ─── Row Actions Menu ─────────────────────────────────────────────────────────
-function RowActionsMenu({ event, onEdit, onDelete, onPreview, onAnalytics, showAnalyticsBtn }: {
+function RowActionsMenu({ event, onEdit, onDelete, onPreview, onAnalytics, onCancel, showAnalyticsBtn }: {
   event: any; onEdit: () => void; onDelete: () => void;
-  onPreview: () => void; onAnalytics: () => void; showAnalyticsBtn: boolean;
+  onPreview: () => void; onAnalytics: () => void; onCancel: () => void; showAnalyticsBtn: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [menuPos, setMenuPos] = useState({ top: 0, right: 0 });
@@ -273,6 +274,11 @@ function RowActionsMenu({ event, onEdit, onDelete, onPreview, onAnalytics, showA
                 <BarChart2 className="w-3.5 h-3.5" /> Analytics
               </button>
             )}
+            {event.status !== 'CANCELLED' && (
+              <button onClick={(e) => { e.stopPropagation(); setOpen(false); onCancel(); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold text-amber-400 hover:bg-amber-500/10 transition-all text-left">
+                <Ban className="w-3.5 h-3.5" /> Cancel Event
+              </button>
+            )}
             <div className="h-px bg-white/5 my-1" />
             <button onClick={(e) => { e.stopPropagation(); setOpen(false); onDelete(); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-[11px] font-bold text-red-400 hover:bg-red-500/10 transition-all text-left">
               <Trash2 className="w-3.5 h-3.5" /> Delete
@@ -307,6 +313,8 @@ export default function Events() {
   const [isFeaturing,    setIsFeaturing]    = useState(false);
   const [isViewingFeatured, setIsViewingFeatured] = useState(false);
   const [deleteTarget,   setDeleteTarget]   = useState<any>(null);
+  const [cancelTarget,   setCancelTarget]   = useState<any>(null);
+  const [cancelReason,   setCancelReason]   = useState('');
   const [isDeleting,     setIsDeleting]     = useState(false);
   // ISSUE 19 FIX: client-side load-more pagination
   const LIST_PAGE_SIZE = 25;
@@ -604,6 +612,24 @@ export default function Events() {
 
   // FIXED: real backend path is DELETE /events/delete_event/:id (this one
   // doesn't require multipart, so it's a straightforward URL fix).
+  const cancelEventMutation = useMutation({
+    mutationFn: async ({ id, reason }: { id: string; reason: string }) => {
+      const res = await fetch(`${API_BASE}/events/cancel/${id}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reason }),
+      });
+      const json = await res.json();
+      if (!res.ok || json?.success === false) throw new Error(json?.message || 'Failed to cancel event');
+      return json;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['events'] });
+      setCancelTarget(null);
+      setCancelReason('');
+    },
+  });
+
   const deleteEventMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await fetch(`${API_BASE}/events/delete_event/${id}`, {
@@ -1129,6 +1155,7 @@ export default function Events() {
                           onEdit={() => openEdit(event)}
                           onDelete={() => setDeleteTarget(event)}
                           onAnalytics={() => setShowAnalytics(event)}
+                          onCancel={() => { setCancelTarget(event); setCancelReason(''); }}
                           showAnalyticsBtn={true}
                         />
                       </td>
@@ -1589,6 +1616,48 @@ export default function Events() {
             onCancel={() => setDeleteTarget(null)}
             isDeleting={isDeleting}
           />
+        )}
+      </AnimatePresence>
+
+      {/* Cancel Event Dialog — requires a short reason, matching the
+          decision to keep a record of why an event was cancelled. */}
+      <AnimatePresence>
+        {cancelTarget && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="glass-card w-full max-w-md rounded-3xl border border-amber-500/20 overflow-hidden shadow-2xl p-8 space-y-6">
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
+                  <Ban className="w-6 h-6 text-amber-400" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-black text-white">Cancel Event</h3>
+                  <p className="text-[11px] text-muted-foreground uppercase font-bold tracking-widest">{cancelTarget.title || cancelTarget.venue_name}</p>
+                </div>
+              </div>
+              <div className="space-y-2">
+                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Reason for cancellation</label>
+                <textarea
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  rows={3}
+                  placeholder="e.g. Venue unavailable, low ticket sales..."
+                  className="w-full bg-[#09090B] border border-white/10 rounded-2xl px-5 py-4 text-sm text-white focus:outline-none focus:border-amber-500/50 transition-all resize-none placeholder:text-white/20"
+                />
+              </div>
+              <div className="flex gap-3">
+                <button onClick={() => { setCancelTarget(null); setCancelReason(''); }} className="flex-1 px-6 py-3 rounded-2xl bg-white/5 border border-white/10 text-[11px] font-black uppercase tracking-widest text-white/60 hover:text-white hover:bg-white/10 transition-all">
+                  Keep Event
+                </button>
+                <button
+                  onClick={() => cancelEventMutation.mutate({ id: eventId(cancelTarget), reason: cancelReason })}
+                  disabled={!cancelReason.trim() || cancelEventMutation.isPending}
+                  className="flex-1 px-6 py-3 rounded-2xl bg-amber-500 text-white text-[11px] font-black uppercase tracking-widest hover:bg-amber-600 transition-all disabled:opacity-40"
+                >
+                  {cancelEventMutation.isPending ? 'Cancelling...' : 'Cancel Event'}
+                </button>
+              </div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
 
