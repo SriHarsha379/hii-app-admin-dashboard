@@ -404,6 +404,14 @@ export default function Clubs() {
   const [activeEventsTab, setActiveEventsTab] = useState<'Upcoming' | 'Past' | 'Active'>('Upcoming');
   const [eventSearch, setEventSearch] = useState('');
   const [selectedEvent, setSelectedEvent]     = useState<any>(null);
+  // FIXED: Analytics was piggybacked onto selectedEvent.showAnalytics,
+  // but no modal anywhere in this file ever checked that flag positively
+  // — clicking Analytics silently did nothing, and worse, left that flag
+  // set so every subsequent Preview click was then also silently blocked
+  // by the Preview drawer's `!selectedEvent.showAnalytics` guard. Given
+  // its own state, matching the working pattern already used in
+  // Events.tsx.
+  const [showAnalytics, setShowAnalytics]     = useState<any>(null);
   const [isCreatingEvent, setIsCreatingEvent] = useState(false);
   const [isFeaturing, setIsFeaturing] = useState(false);
   const [modalKey, setModalKey] = useState(0);
@@ -1079,7 +1087,7 @@ const approveEventMutation = useMutation({
                   <div className="flex items-center gap-3">
                     {activeEventsTab === 'Past' ? (
                       <>
-                        <button onClick={e => { e.stopPropagation(); setSelectedEvent({ ...event, showAnalytics: true }); }} className="px-4 py-2 rounded-xl bg-primary/10 text-primary text-[10px] font-bold uppercase border border-primary/20 hover:bg-primary hover:text-white transition-all flex items-center gap-2"><BarChart3 className="w-3 h-3" /> Analytics</button>
+                        <button onClick={e => { e.stopPropagation(); setShowAnalytics(event); }} className="px-4 py-2 rounded-xl bg-primary/10 text-primary text-[10px] font-bold uppercase border border-primary/20 hover:bg-primary hover:text-white transition-all flex items-center gap-2"><BarChart3 className="w-3 h-3" /> Analytics</button>
                         <button onClick={e => { e.stopPropagation(); setSelectedEvent(event); setIsPreviewing(true); }} className="p-2 rounded-xl bg-white/5 text-muted-foreground hover:text-white hover:bg-white/10 transition-all border border-white/5"><Eye className="w-4 h-4" /></button>
                       </>
                     ) : (
@@ -1102,14 +1110,99 @@ const approveEventMutation = useMutation({
         </div>
         
         <AnimatePresence>
-          {selectedEvent && !isCreatingEvent && isPreviewing && !selectedEvent.showAnalytics && (
-            <motion.button initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
-              onClick={() => { setSelectedEvent(null); setIsPreviewing(false); }}
-              className="fixed top-8 left-8 z-[200] w-14 h-14 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10 flex items-center justify-center text-white hover:bg-black/60 hover:border-primary/50 transition-all group active:scale-95 shadow-2xl">
-              <ChevronLeft className="w-7 h-7 group-hover:-translate-x-1 transition-transform" />
-            </motion.button>
+          {selectedEvent && !isCreatingEvent && isPreviewing && (
+            <>
+              <motion.button initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }}
+                onClick={() => { setSelectedEvent(null); setIsPreviewing(false); }}
+                className="fixed top-8 left-8 z-[200] w-14 h-14 rounded-2xl bg-black/40 backdrop-blur-xl border border-white/10 flex items-center justify-center text-white hover:bg-black/60 hover:border-primary/50 transition-all group active:scale-95 shadow-2xl">
+                <ChevronLeft className="w-7 h-7 group-hover:-translate-x-1 transition-transform" />
+              </motion.button>
+              {/* FIXED: EventProfilePreview was imported but never actually
+                  rendered anywhere in this file — clicking the Eye icon
+                  correctly set isPreviewing(true), but nothing was ever
+                  listening to show a drawer, so the click appeared to do
+                  nothing at all. */}
+              <motion.div
+                initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }}
+                transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+                className="fixed inset-y-0 right-0 w-full max-w-[420px] bg-[#08080c] z-[180] shadow-[0_0_100px_rgba(0,0,0,0.8)] border-l border-white/5 overflow-y-auto"
+              >
+                <EventProfilePreview
+                  eventData={selectedEvent}
+                  onClose={() => { setSelectedEvent(null); setIsPreviewing(false); }}
+                  hideCloseButton
+                />
+              </motion.div>
+            </>
           )}
         </AnimatePresence>
+
+        {/* FIXED: Analytics had the same gap as Preview above — the
+            button set state (now showAnalytics, previously a broken flag
+            on selectedEvent) but no modal anywhere ever rendered in
+            response. Ported from the working version in Events.tsx. */}
+        {showAnalytics && (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md">
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} className="glass-card w-full max-w-2xl rounded-3xl border border-white/10 overflow-hidden shadow-2xl flex flex-col max-h-[90vh]">
+              <div className="p-8 border-b border-white/5 flex items-center justify-between bg-white/[0.02]">
+                <div>
+                  <h3 className="text-lg font-black text-white tracking-tight uppercase">{showAnalytics.venue_name || showAnalytics.title}</h3>
+                  <p className="text-[10px] text-muted-foreground uppercase font-black tracking-widest mt-1">Event Performance</p>
+                </div>
+                <button onClick={() => setShowAnalytics(null)} className="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center hover:bg-white/10 transition-colors">
+                  <X className="w-5 h-5 text-muted-foreground" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-8 scrollbar-hide space-y-8">
+                <div className="grid grid-cols-3 gap-6">
+                  {[
+                    { label: 'Tickets Sold', value: showAnalytics.tickets_sold ?? '—' },
+                    { label: 'Attendance',   value: showAnalytics.attendance   ?? 0   },
+                    { label: 'Capacity %',   value: showAnalytics.capacity
+                        ? `${Math.round(((showAnalytics.attendance ?? 0) / showAnalytics.capacity) * 100)}%`
+                        : '—' },
+                  ].map((s) => (
+                    <div key={s.label} className="bg-white/5 rounded-2xl p-4 border border-white/5">
+                      <p className="text-[9px] font-black text-muted-foreground uppercase tracking-widest mb-1">{s.label}</p>
+                      <p className="text-xl font-bold text-white">{s.value}</p>
+                    </div>
+                  ))}
+                </div>
+                {Array.isArray(showAnalytics.genre) && showAnalytics.genre.length > 0 && (
+                  <div>
+                    <h4 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-4">Genres</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {showAnalytics.genre.map((g: string) => (
+                        <span key={g} className="px-3 py-1.5 rounded-xl bg-primary/10 text-primary border border-primary/20 text-[10px] font-black uppercase tracking-widest">{g}</span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                <div className="p-6 rounded-2xl bg-white/[0.02] border border-white/5 space-y-3">
+                  <h4 className="text-[10px] font-black text-muted-foreground uppercase tracking-widest">Event Details</h4>
+                  {[
+                    { label: 'Date',  value: showAnalytics.date ? new Date(showAnalytics.date).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) : '—' },
+                    { label: 'Time',  value: showAnalytics.start_time ? `${showAnalytics.start_time}${showAnalytics.end_time ? ` – ${showAnalytics.end_time}` : ''}` : '—' },
+                    { label: 'City',  value: showAnalytics.city || '—' },
+                    { label: 'Venue', value: showAnalytics.venue_name || clubData?.name || '—' },
+                    { label: 'Ticketing', value: showAnalytics.ticketing_link || 'No link provided' },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="flex justify-between text-[11px]">
+                      <span className="text-white/30 uppercase font-black tracking-widest">{label}</span>
+                      <span className="text-white/70 font-medium truncate max-w-[200px]">{value}</span>
+                    </div>
+                  ))}
+                </div>
+                {showAnalytics.attendance == null && showAnalytics.tickets_sold == null && (
+                  <div className="p-6 rounded-2xl bg-amber-500/5 border border-amber-500/20 flex items-center gap-4">
+                    <AlertTriangle className="w-5 h-5 text-amber-400 shrink-0" />
+                    <p className="text-[11px] text-amber-400/80 font-medium">Attendance and ticket data will appear here once the event has been updated with tracking information.</p>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </div>
+        )}
       </div>
     );
   }
