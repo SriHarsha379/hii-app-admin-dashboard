@@ -383,6 +383,9 @@ export default function Events() {
         venue_id: ownVendor?._id || ownClub?._id || '',
         capacity: (ownVendor?.capacity || ownClub?.capacity) ? String(ownVendor?.capacity || ownClub?.capacity) : '',
         city: ownClubCityId || '',
+        address: ownVendor?.address || ownClub?.address || '',
+        latitude: (ownVendor?.latitude ?? ownClub?.latitude) != null ? String(ownVendor?.latitude ?? ownClub?.latitude) : '',
+        longitude: (ownVendor?.longitude ?? ownClub?.longitude) != null ? String(ownVendor?.longitude ?? ownClub?.longitude) : '',
       });
       setIsCreatingEvent(true);
       setCreationStep(1);
@@ -893,7 +896,7 @@ export default function Events() {
           )}
           {/* ✅ Create Event */}
           <button
-            onClick={() => { setEventFormData({ ...blankForm, vendor_id: ownVendor?._id || ownClub?._id || '', venue_id: ownVendor?._id || ownClub?._id || '', capacity: (ownVendor?.capacity || ownClub?.capacity) ? String(ownVendor?.capacity || ownClub?.capacity) : '', city: ownClubCityId || '' }); setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]); setIsEditingEvent(false); setIsCreatingEvent(true); setCreationStep(1); setSubmitError(''); setModalKey(k => k + 1); }}
+            onClick={() => { setEventFormData({ ...blankForm, vendor_id: ownVendor?._id || ownClub?._id || '', venue_id: ownVendor?._id || ownClub?._id || '', capacity: (ownVendor?.capacity || ownClub?.capacity) ? String(ownVendor?.capacity || ownClub?.capacity) : '', city: ownClubCityId || '', address: ownVendor?.address || ownClub?.address || '', latitude: (ownVendor?.latitude ?? ownClub?.latitude) != null ? String(ownVendor?.latitude ?? ownClub?.latitude) : '', longitude: (ownVendor?.longitude ?? ownClub?.longitude) != null ? String(ownVendor?.longitude ?? ownClub?.longitude) : '' }); setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]); setIsEditingEvent(false); setIsCreatingEvent(true); setCreationStep(1); setSubmitError(''); setModalKey(k => k + 1); }}
             className="px-6 py-3 rounded-2xl bg-gradient-to-br from-primary to-purple-600 text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/20 hover:scale-[1.02] active:scale-95 transition-all flex items-center gap-2"
           >
             <Plus className="w-4 h-4" /> Create Event
@@ -1746,13 +1749,29 @@ export default function Events() {
                         )}
                       </div>
                     </FormSection>
-                    <FormSection title="Location" icon={<MapPin className="w-4 h-4" />}>
-                      <LocationPicker
-                        value={{ address: eventFormData.address, latitude: eventFormData.latitude, longitude: eventFormData.longitude }}
-                        onChange={(loc) => setEventFormData({ ...eventFormData, address: loc.address, latitude: loc.latitude, longitude: loc.longitude })}
-                        placeholder="Search address or place..."
-                      />
-                    </FormSection>
+                    {/* Feature request: Club/Event Admins no longer
+                        pick a location per event — it's auto-inherited
+                        from their own Club's registered address (set at
+                        onboarding/claim time). Only Super Admin/Normal
+                        Admin keep the map picker, so they can still move
+                        an event elsewhere if a club needs to relocate. */}
+                    {(isClubAdmin || isEventAdmin) ? (
+                      <FormSection title="Location" icon={<MapPin className="w-4 h-4" />}>
+                        <div className="flex items-center gap-3 py-4 pl-6 pr-8 rounded-2xl text-sm bg-[#09090B] border border-white/5 text-white/60" title="Set from your club's registered address">
+                          <MapPin className="text-white/20 w-4 h-4 shrink-0" />
+                          <span className="truncate">{(ownVendor?.address || ownClub?.address) || "Your club's address"}</span>
+                          <Lock className="ml-auto text-white/15 w-3.5 h-3.5 shrink-0" />
+                        </div>
+                      </FormSection>
+                    ) : (
+                      <FormSection title="Location" icon={<MapPin className="w-4 h-4" />}>
+                        <LocationPicker
+                          value={{ address: eventFormData.address, latitude: eventFormData.latitude, longitude: eventFormData.longitude }}
+                          onChange={(loc) => setEventFormData({ ...eventFormData, address: loc.address, latitude: loc.latitude, longitude: loc.longitude })}
+                          placeholder="Search address or place..."
+                        />
+                      </FormSection>
+                    )}
                   </motion.div>
                 )}
 
