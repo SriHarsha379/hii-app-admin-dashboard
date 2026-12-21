@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { digitsMax, isPhone10 } from '../lib/inputRules';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -51,6 +51,20 @@ const EMPTY_FORM_DATA = {
 
 export default function AccountSettings() {
   const navigate = useNavigate();
+  const routeLocation = useLocation();
+
+  // FIXED: the "View All" button on the Venue Gallery (ClubAdminProfile)
+  // navigated here with a #venue-media-links hash, but nothing on this
+  // page ever acted on it — React Router doesn't reliably auto-scroll to
+  // a hash target the way a plain anchor link would, so the user just
+  // landed at the top of this page (visually, the Contact Details
+  // section, since nothing scrolled past it).
+  useEffect(() => {
+    if (routeLocation.hash === '#venue-media-links') {
+      const el = document.getElementById('venue-media-links');
+      el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [routeLocation.hash]);
   const { logout, token, user } = useAuth();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
@@ -549,7 +563,9 @@ export default function AccountSettings() {
           </div>
         </div>
       </div>
-      <ClubVenueMedia />
+      <div id="venue-media-links">
+        <ClubVenueMedia />
+      </div>
 
 
       {/* Dialogs - Modular UI */}

@@ -263,7 +263,7 @@ export default function ClubAdminProfile() {
                   had no onClick at all. Wired to the real Profile page
                   where the gallery is actually managed. */}
               <button
-                onClick={() => navigate('/account-settings')}
+                onClick={() => navigate('/account-settings#venue-media-links')}
                 className="text-[10px] font-black text-primary uppercase tracking-widest hover:underline"
               >
                 View All
