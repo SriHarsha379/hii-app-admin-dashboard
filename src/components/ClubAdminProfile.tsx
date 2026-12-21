@@ -76,7 +76,11 @@ export default function ClubAdminProfile() {
       // Event's real title field is venue_name — there's no `title` field
       // on the backend schema at all. Same fix as NormalAdminProfile.tsx.
       const list = Array.isArray(json.data) ? json.data : [];
-      return list.map((e: any) => ({ ...e, title: e.venue_name || e.title || 'Untitled event' }));
+      // FIXED: pastEvents (below) does `new Date(e.date)` — the raw
+      // event only has start_date, so this was always Invalid Date,
+      // always false against `< now`, meaning Past Events permanently
+      // showed 0 regardless of how many real past events existed.
+      return list.map((e: any) => ({ ...e, title: e.venue_name || e.title || 'Untitled event', date: e.date || e.start_date || '' }));
     }
   });
 
