@@ -1105,6 +1105,9 @@ const approveEventMutation = useMutation({
                       <>
                         <button onClick={e => { e.stopPropagation(); setShowAnalytics(event); }} className="px-4 py-2 rounded-xl bg-primary/10 text-primary text-[10px] font-bold uppercase border border-primary/20 hover:bg-primary hover:text-white transition-all flex items-center gap-2"><BarChart3 className="w-3 h-3" /> Analytics</button>
                         <button onClick={e => { e.stopPropagation(); setSelectedEvent(event); setIsPreviewing(true); }} className="p-2 rounded-xl bg-white/5 text-muted-foreground hover:text-white hover:bg-white/10 transition-all border border-white/5"><Eye className="w-4 h-4" /></button>
+                        {/* Feature request: past events had no delete
+                            option at all — only Preview/Analytics. */}
+                        <button onClick={async e => { e.stopPropagation(); if (!confirm('Delete this event?')) return; await fetch(`${API_BASE}/events/delete_event/${event._id || event.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }); queryClient.invalidateQueries({ queryKey: ['events-admin'] }); }} className="p-2 rounded-xl bg-white/5 text-muted-foreground hover:text-red-400 hover:bg-red-400/5 transition-all border border-white/5"><Trash2 className="w-4 h-4" /></button>
                       </>
                     ) : (
                       <>
