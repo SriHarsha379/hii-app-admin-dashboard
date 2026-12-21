@@ -574,6 +574,12 @@ export default function Events() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
+      // day) reads from a separate query key, 'events-admin' — creating
+      // or editing an event here never told that cache anything changed,
+      // so after publishing, Clubs.tsx kept showing stale data (mixed
+      // past/active events) until a full page reload refetched it fresh.
+      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       setIsCreatingEvent(false); setEventFormData(blankForm); setCreationStep(1);
       success(isEditingEvent ? 'Event updated' : 'Event created', 'Changes saved successfully');
       setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]);
@@ -600,6 +606,12 @@ export default function Events() {
     },
     onSuccess: (json: any) => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
+      // day) reads from a separate query key, 'events-admin' — creating
+      // or editing an event here never told that cache anything changed,
+      // so after publishing, Clubs.tsx kept showing stale data (mixed
+      // past/active events) until a full page reload refetched it fresh.
+      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       setIsCreatingEvent(false); setIsEditingEvent(false);
       // ✅ Point 7 fix — update selectedEvent with fresh data so preview shows new images
       if (json?.data) setSelectedEvent(json.data);
@@ -625,6 +637,12 @@ export default function Events() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
+      // day) reads from a separate query key, 'events-admin' — creating
+      // or editing an event here never told that cache anything changed,
+      // so after publishing, Clubs.tsx kept showing stale data (mixed
+      // past/active events) until a full page reload refetched it fresh.
+      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       setCancelTarget(null);
       setCancelReason('');
     },
@@ -641,6 +659,12 @@ export default function Events() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
+      // day) reads from a separate query key, 'events-admin' — creating
+      // or editing an event here never told that cache anything changed,
+      // so after publishing, Clubs.tsx kept showing stale data (mixed
+      // past/active events) until a full page reload refetched it fresh.
+      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       setDeleteTarget(null);
     },
   });
@@ -662,6 +686,12 @@ export default function Events() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
+      // day) reads from a separate query key, 'events-admin' — creating
+      // or editing an event here never told that cache anything changed,
+      // so after publishing, Clubs.tsx kept showing stale data (mixed
+      // past/active events) until a full page reload refetched it fresh.
+      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       queryClient.invalidateQueries({ queryKey: ['featured-events'] });
     },
   });
@@ -677,6 +707,12 @@ export default function Events() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
+      // day) reads from a separate query key, 'events-admin' — creating
+      // or editing an event here never told that cache anything changed,
+      // so after publishing, Clubs.tsx kept showing stale data (mixed
+      // past/active events) until a full page reload refetched it fresh.
+      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       queryClient.invalidateQueries({ queryKey: ['featured-events'] });
     },
   });
