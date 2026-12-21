@@ -1081,7 +1081,12 @@ const approveEventMutation = useMutation({
                       {event.poster_url || event.venue_image || event.imageUrl ? <img src={assetUrl(event.poster_url || event.venue_image || event.imageUrl)} alt="" className="w-full h-full object-cover" /> : <Image className="w-5 h-5 text-white/20" />}
                     </div>
                     <div>
-                      <h4 className="text-base font-bold text-white group-hover:text-primary transition-colors">{event.title || event.venue_name || 'Untitled Event'}</h4>
+                      <div className="flex items-center gap-1.5">
+                        <h4 className="text-base font-bold text-white group-hover:text-primary transition-colors">{event.title || event.venue_name || 'Untitled Event'}</h4>
+                        {event.is_featured && (
+                          <Star className="w-3.5 h-3.5 text-yellow-400 fill-yellow-400 shrink-0" title="Featured" />
+                        )}
+                      </div>
                       <div className="flex items-center gap-3 mt-1">
                         <span className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold uppercase"><Calendar className="w-3 h-3 text-primary" />{new Date(event.date).toLocaleDateString()}</span>
                         <span className="flex items-center gap-1 text-[10px] text-muted-foreground font-bold uppercase"><Users className="w-3 h-3 text-secondary" />{event.attendees || 0} RSVPs</span>
