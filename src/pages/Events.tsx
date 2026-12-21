@@ -583,8 +583,14 @@ export default function Events() {
       setIsCreatingEvent(false); setEventFormData(blankForm); setCreationStep(1);
       success(isEditingEvent ? 'Event updated' : 'Event created', 'Changes saved successfully');
       setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]);
-      // Redirect Club Admin back to their dashboard after creating event
-      if (user?.role === 'CLUB_ADMIN') navigate('/clubs');
+      // FIXED: a client-side navigate('/clubs') didn't reliably land the
+      // user back on a freshly-correct Clubs.tsx list — React Query's
+      // invalidateQueries only forces an immediate refetch for queries
+      // currently mounted/watched on screen, and events-admin isn't
+      // watched while sitting on /events. A full browser navigation
+      // guarantees an entirely fresh page load, sidestepping the cache
+      // question altogether.
+      if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
     },
   });
 
@@ -613,10 +619,13 @@ export default function Events() {
       // past/active events) until a full page reload refetched it fresh.
       queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       setIsCreatingEvent(false); setIsEditingEvent(false);
+      // FIXED: same hard-redirect reasoning as createEventMutation above —
+      // a client-side navigate alone wasn't reliably landing on a fresh
+      // Clubs.tsx list for a Club Admin.
+      if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
       // ✅ Point 7 fix — update selectedEvent with fresh data so preview shows new images
       if (json?.data) setSelectedEvent(json.data);
       else setSelectedEvent(null);
-      if (user?.role === 'CLUB_ADMIN') navigate('/clubs');
       setEventFormData(blankForm); setCreationStep(1);
       setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]);
     },
