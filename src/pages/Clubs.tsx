@@ -1043,7 +1043,12 @@ const approveEventMutation = useMutation({
             // replaced with Total/Active/Cancelled, matching the stat set
             // already used on the main Events page.
             { label: 'Total Events',  value: clubEvents.length, icon: Calendar, color: 'text-blue-400',    bg: 'bg-blue-400/10' },
-            { label: 'Active Events', value: clubEvents.filter((e: any) => e.status === 'ACTIVE').length, icon: Activity, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
+            // FIXED: counted every approved event ever created,
+            // including ones that already finished — 'ACTIVE' status
+            // just means 'approved', not 'currently happening'. Reused
+            // the same date-aware logic the Active tab itself already
+            // uses correctly.
+            { label: 'Active Events', value: clubEvents.filter((e: any) => new Date(e.date) >= new Date() && e.status !== 'CANCELLED').length, icon: Activity, color: 'text-emerald-400', bg: 'bg-emerald-400/10' },
             { label: 'Cancelled',     value: clubEvents.filter((e: any) => e.status === 'CANCELLED').length, icon: XCircle, color: 'text-red-400', bg: 'bg-red-400/10' },
           ].map(stat => (
             <div key={stat.label} className="glass-card p-6 rounded-3xl border border-white/5 bg-white/[0.02]">
