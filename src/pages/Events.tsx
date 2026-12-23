@@ -573,24 +573,17 @@ export default function Events() {
       return json;
     },
     onSuccess: () => {
+      // FIXED: redirecting last (after closing the modal and showing a
+      // toast) meant Club Admins briefly saw the unfiltered /events list
+      // flash on screen before the hard redirect kicked in. Checking and
+      // redirecting first, before any of that, means they go straight to
+      // a correct /clubs — no flash, no stale mixed list, ever.
+      if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
-      // day) reads from a separate query key, 'events-admin' — creating
-      // or editing an event here never told that cache anything changed,
-      // so after publishing, Clubs.tsx kept showing stale data (mixed
-      // past/active events) until a full page reload refetched it fresh.
       queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       setIsCreatingEvent(false); setEventFormData(blankForm); setCreationStep(1);
       success(isEditingEvent ? 'Event updated' : 'Event created', 'Changes saved successfully');
       setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]);
-      // FIXED: a client-side navigate('/clubs') didn't reliably land the
-      // user back on a freshly-correct Clubs.tsx list — React Query's
-      // invalidateQueries only forces an immediate refetch for queries
-      // currently mounted/watched on screen, and events-admin isn't
-      // watched while sitting on /events. A full browser navigation
-      // guarantees an entirely fresh page load, sidestepping the cache
-      // question altogether.
-      if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
     },
   });
 
@@ -612,17 +605,12 @@ export default function Events() {
     },
     onSuccess: (json: any) => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
-      // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
-      // day) reads from a separate query key, 'events-admin' — creating
-      // or editing an event here never told that cache anything changed,
-      // so after publishing, Clubs.tsx kept showing stale data (mixed
-      // past/active events) until a full page reload refetched it fresh.
+      // FIXED: same reordering as createEventMutation — redirect first,
+      // before anything else, so a Club Admin never sees a flash of the
+      // unfiltered /events list before landing on a correct /clubs.
+      if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
       queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       setIsCreatingEvent(false); setIsEditingEvent(false);
-      // FIXED: same hard-redirect reasoning as createEventMutation above —
-      // a client-side navigate alone wasn't reliably landing on a fresh
-      // Clubs.tsx list for a Club Admin.
-      if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
       // ✅ Point 7 fix — update selectedEvent with fresh data so preview shows new images
       if (json?.data) setSelectedEvent(json.data);
       else setSelectedEvent(null);
