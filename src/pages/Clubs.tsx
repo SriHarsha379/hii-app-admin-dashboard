@@ -1414,8 +1414,13 @@ const approveEventMutation = useMutation({
                             <div>
                               <div className="flex items-center gap-1.5">
                                 <p className="text-sm font-bold text-white group-hover:text-primary transition-colors">{club.name}</p>
-                                {/* ✅ Point 4 — star mark for featured clubs */}
-                                {Array.isArray(featuredVenues) && featuredVenues.some((fv: any) => String(fv._id || fv.id) === String(club._id || club.id)) && (
+                                {/* FIXED (Point 10): was comparing club._id (a Vendor id)
+                                    against fv._id (a Venue id) — featuring stores
+                                    featured_until on the Venue, not the Vendor, so these
+                                    two ids never matched regardless of what was actually
+                                    featured. Compares against the already-resolved venue
+                                    (same one used for the thumbnail just above) instead. */}
+                                {Array.isArray(featuredVenues) && venue && featuredVenues.some((fv: any) => String(fv._id || fv.id) === String(venue._id || venue.id)) && (
                                   <Star className="w-3 h-3 text-yellow-400 fill-yellow-400 shrink-0" title="Featured" />
                                 )}
                               </div>
