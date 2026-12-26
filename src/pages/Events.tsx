@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import ReactDOM from 'react-dom';
+import { setFormDirty } from '../lib/unsavedFormGuard';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
@@ -309,6 +310,34 @@ export default function Events() {
   const [selectedEvent,  setSelectedEvent]  = useState<any>(null);
   const [isCreatingEvent,setIsCreatingEvent]= useState(false);
   const [isEditingEvent, setIsEditingEvent] = useState(false);
+
+  // FIXED (Point 5): the Create/Edit Event form (and any image the admin
+  // has uploaded into it) is lost the moment they click away to another
+  // sidebar page — React Router unmounts this whole page, and there's
+  // nowhere else an in-progress File object can live. Confirmed directly
+  // with the client: this is what they meant by "poster/logo images not
+  // persisting", not switching between steps inside the form itself.
+  // Warns before that navigation happens instead, in Layout.tsx's
+  // sidebar links, and before an actual tab close/refresh too.
+  useEffect(() => {
+    const open = isCreatingEvent || isEditingEvent;
+    setFormDirty(
+      open,
+      "You have an event form open with unsaved changes — any uploaded image will be lost if you leave. Continue?"
+    );
+    return () => setFormDirty(false);
+  }, [isCreatingEvent, isEditingEvent]);
+
+  useEffect(() => {
+    const handler = (e: BeforeUnloadEvent) => {
+      if (isCreatingEvent || isEditingEvent) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', handler);
+    return () => window.removeEventListener('beforeunload', handler);
+  }, [isCreatingEvent, isEditingEvent]);
   const [showAnalytics,  setShowAnalytics]  = useState<any>(null);
   const [isSubmitting,   setIsSubmitting]   = useState(false);
   const [submitError,    setSubmitError]    = useState('');

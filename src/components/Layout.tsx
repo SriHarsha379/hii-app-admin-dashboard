@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Outlet, Link, useLocation, useNavigate } from 'react-router-dom';
+import { confirmLeaveIfDirty } from '../lib/unsavedFormGuard';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import { NotificationCenter } from './NotificationCenter';
@@ -407,7 +408,10 @@ export default function Layout() {
   const NavLink = ({ to, icon: Icon, children, badge }: any) => {
     const isActive = location.pathname === to || (to !== '/' && location.pathname.startsWith(to));
     return (
-      <Link to={to} className={cn(
+      <Link
+        to={to}
+        onClick={(e) => { if (!confirmLeaveIfDirty()) e.preventDefault(); }}
+        className={cn(
         "flex items-center px-3 py-2.5 rounded-xl text-sm font-medium transition-all group relative mb-1",
         isLeftSidebarOpen ? "justify-between overflow-hidden" : "justify-center",
         isActive ? "bg-gradient-to-r from-primary/10 to-secondary/10 text-white border border-primary/20" : "text-muted-foreground hover:text-white hover:bg-white/5"
