@@ -418,8 +418,15 @@ export default function Settings() {
                         onChange={handleAvatarSelect}
                       />
                       <div className="w-32 h-32 rounded-full bg-[#09090B] border-2 border-white/5 p-1 relative overflow-hidden group">
-                        {user?.avatar ? (
-                          <img src={(user.avatar) || null} alt={user.name} className="w-full h-full rounded-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700" />
+                        {/* FIXED: user.avatar was never actually populated —
+                            the real field from the backend is profile_image. */}
+                        {avatarUrl((user as any)?.profile_image || (user as any)?.avatar) ? (
+                          <img
+                            src={avatarUrl((user as any)?.profile_image || (user as any)?.avatar)}
+                            alt={user.name}
+                            className="w-full h-full rounded-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
+                            onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                          />
                         ) : (
                           <div className="w-full h-full rounded-full flex items-center justify-center bg-white/5">
                             <User className="w-12 h-12 text-white/10" />

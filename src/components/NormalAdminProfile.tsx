@@ -158,8 +158,17 @@ export default function NormalAdminProfile() {
           {/* Avatar */}
           <div className="relative group shrink-0">
             <div className="w-32 h-32 rounded-3xl overflow-hidden border-2 border-primary/20 group-hover:border-primary/50 transition-all duration-500 shadow-2xl bg-primary/10 flex items-center justify-center">
-              {user?.avatar ? (
-                <img src={(user.avatar) || null} alt="Profile" className="w-full h-full object-cover" />
+              {/* FIXED: user.avatar was never actually populated anywhere —
+                  the real, correct field from the backend is profile_image.
+                  Also prefixes it properly and falls back to initials if the
+                  image fails to load instead of showing a broken icon. */}
+              {(assetUrl((user as any)?.profile_image || (user as any)?.avatar)) ? (
+                <img
+                  src={assetUrl((user as any)?.profile_image || (user as any)?.avatar)}
+                  alt="Profile"
+                  className="w-full h-full object-cover"
+                  onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
+                />
               ) : (
                 <span className="text-4xl font-black text-primary">{getInitials(user?.name)}</span>
               )}
