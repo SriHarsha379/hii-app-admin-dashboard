@@ -125,8 +125,10 @@ export default function NormalAdminProfile() {
   };
 
   const ClubAvatar = ({ club }: { club: any }) => {
-    if (club.portrait_url) {
-      return <img src={(club.portrait_url) || null} className="w-full h-full object-cover" alt={club.name} />;
+    // FIXED: portrait_url doesn't exist on the Vendor schema at all — the
+    // real, always-populated club photo field is business_image.
+    if (club.business_image) {
+      return <img src={club.business_image} className="w-full h-full object-cover" alt={club.name} />;
     }
     return (
       <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary text-lg font-black">
@@ -499,13 +501,10 @@ export default function NormalAdminProfile() {
                   icon: Building2,
                   onClick: () => navigate('/clubs'),
                 },
-                {
-                  label: 'Active Contests',
-                  value: activeContests,
-                  color: 'text-amber-400',
-                  icon: Trophy,
-                  onClick: () => navigate('/polls-contests'),
-                },
+                // FIXED: "Active Contests" was removed per the client — it
+                // landed on the exact same /polls-contests page as "Active
+                // Polls" above, so showing both read as a duplicated,
+                // confusing link rather than two distinct destinations.
               ].map(stat => (
                 <button
                   key={stat.label}
