@@ -62,7 +62,7 @@ export default function PendingEvents() {
     onMutate: ({ id }) => setActingId(id),
     onSuccess: (_data, { action }) => {
       queryClient.invalidateQueries({ queryKey: ['pending-events'] });
-      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
       success(action === 'approve' ? 'Event approved' : 'Event rejected', 'The event list has been updated.');
       setActingId(null);
     },

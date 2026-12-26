@@ -381,7 +381,7 @@ export default function Events() {
 
   // ── Queries (FIXED: correct paths + response unwrapping) ─────────────────────
   const { data: events, isLoading } = useQuery({
-    queryKey: ['events'],
+    queryKey: ['events', 'admin-list'],
     staleTime: 60 * 1000, // 1 min cache — reduces refetch lag
     queryFn: async () => {
       const res = await fetch(`${API_BASE}/events/list`, { headers: { Authorization: `Bearer ${token}` } });
@@ -611,7 +611,7 @@ export default function Events() {
       // redirecting first, before any of that, means they go straight to
       // a correct /clubs — no flash, no stale mixed list, ever.
       if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
-      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
       queryClient.invalidateQueries({ queryKey: ['events-admin'] });
       setIsCreatingEvent(false); setEventFormData(blankForm); setCreationStep(1);
       success(isEditingEvent ? 'Event updated' : 'Event created', 'Changes saved successfully');
@@ -636,7 +636,7 @@ export default function Events() {
       return json;
     },
     onSuccess: (json: any) => {
-      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
       // FIXED: same reordering as createEventMutation — redirect first,
       // before anything else, so a Club Admin never sees a flash of the
       // unfiltered /events list before landing on a correct /clubs.
@@ -665,7 +665,7 @@ export default function Events() {
       return json;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
       // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
       // day) reads from a separate query key, 'events-admin' — creating
       // or editing an event here never told that cache anything changed,
@@ -687,7 +687,7 @@ export default function Events() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
       // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
       // day) reads from a separate query key, 'events-admin' — creating
       // or editing an event here never told that cache anything changed,
@@ -714,7 +714,7 @@ export default function Events() {
       return json;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
       // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
       // day) reads from a separate query key, 'events-admin' — creating
       // or editing an event here never told that cache anything changed,
@@ -735,7 +735,7 @@ export default function Events() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['events'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
       // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
       // day) reads from a separate query key, 'events-admin' — creating
       // or editing an event here never told that cache anything changed,
