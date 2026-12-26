@@ -286,7 +286,16 @@ export default function NormalAdminProfile() {
                       </h3>
                       <p className="text-[10px] text-muted-foreground flex items-center gap-1 mt-1 font-bold uppercase tracking-widest">
                         <MapPin className="w-3 h-3" />
-                        {event.city || event.venue_name || '—'}
+                        {/* FIXED (Point 1.II): event.venue_name is the
+                            Event schema's own title field, not a location at
+                            all — using it as a fallback here meant every
+                            event's "location" line duplicated its own name
+                            whenever event.city was empty, which was always,
+                            since this query never normalizes a flat city
+                            string (only the populated city_id object passes
+                            through untouched). Reads the real location
+                            fields instead. */}
+                        {(typeof event.city_id === 'object' && event.city_id?.city_name) || event.address || '—'}
                         {event.date && ` • ${new Date(event.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`}
                       </p>
                     </div>
