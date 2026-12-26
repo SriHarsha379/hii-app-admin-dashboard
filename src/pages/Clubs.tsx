@@ -935,7 +935,17 @@ const approveEventMutation = useMutation({
   const filteredClubs = (Array.isArray(clubs) ? clubs : []).filter((c: any) => {
     const cn = cityName(c);
     const matchesSearch  = c.name?.toLowerCase().includes(searchTerm.toLowerCase()) || cn?.toLowerCase().includes(searchTerm.toLowerCase());
-    const matchesStatus  = filterStatus === 'ALL' || c.status === filterStatus;
+    // FIXED (Point 8): c.status doesn't exist anywhere on the Vendor
+    // schema at all — confirmed directly against the model. Every status
+    // other than "All" always returned zero clubs. The real fields are
+    // is_verified and is_active booleans. Note: "Banned" has no backing
+    // flag on the schema (the closest, is_deleted, is already excluded
+    // from this list entirely by the vendors API itself), so it will
+    // still show nothing until a real ban flag exists — a separate gap
+    // from this matching bug.
+    const clubStatus = (v: any) =>
+      !v.is_verified ? 'PENDING' : v.is_active ? 'ACTIVE' : 'INACTIVE';
+    const matchesStatus  = filterStatus === 'ALL' || clubStatus(c) === filterStatus;
     const matchesCity    = filterCity   === 'ALL' || cn === filterCity;
     return matchesSearch && matchesStatus && matchesCity;
   }).sort((a: any, b: any) => {
@@ -991,7 +1001,7 @@ const approveEventMutation = useMutation({
     const headers = ['Name', 'City', 'Address', 'Status', 'Verified', 'Active', 'Email', 'Phone', 'Created At'];
     const rows = filteredClubs.map((c: any) => [
       c.name || '', cityName(c) || '', c.address || '',
-      c.status || '', c.is_verified ? 'Yes' : 'No', c.is_active ? 'Yes' : 'No',
+      (!c.is_verified ? 'PENDING' : c.is_active ? 'ACTIVE' : 'INACTIVE'), c.is_verified ? 'Yes' : 'No', c.is_active ? 'Yes' : 'No',
       c.email || '', c.phone_number || '',
       c.createdAt ? new Date(c.createdAt).toLocaleDateString() : '',
     ]);
