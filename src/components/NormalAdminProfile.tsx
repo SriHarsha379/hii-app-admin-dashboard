@@ -102,9 +102,14 @@ export default function NormalAdminProfile() {
   const totalEvents    = eventList.length;
   const activeContests = contestList.filter((c: any) => c.status === 'ACTIVE').length;
   const totalPolls     = pollList.length;
+  // FIXED: the Event schema has no 'date' field at all — the real field
+  // is start_date (ISO YYYY-MM-DD string). Every event's e.date was
+  // undefined, so this filter always returned false, and "Upcoming
+  // Events" showed 0 regardless of how many events were actually
+  // upcoming.
   const upcomingEvents = eventList.filter((e: any) => {
-    if (!e.date) return false;
-    return new Date(e.date) >= new Date();
+    if (!e.start_date) return false;
+    return new Date(e.start_date) >= new Date();
   }).length;
 
   // Progress value for polls/contests bar: ratio of active items to total
@@ -248,7 +253,7 @@ export default function NormalAdminProfile() {
                 >
                   <div className="aspect-[16/9] relative overflow-hidden">
                     <img
-                      src={event.poster_url || event.landscape_urls?.[0] || null}
+                      src={event.venue_image || null}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                       alt={event.title}
                     />
