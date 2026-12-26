@@ -740,7 +740,18 @@ export default function Events() {
     }
     return g ? [g] : [];
   };
-  const eventList        = Array.isArray(events) ? events.map((e: any) => ({ ...e, title: e.title || e.venue_name || e.event_name || 'Untitled', genre: parseGenre(e.genre) })) : [];
+  // FIXED (Point 3): pending events were showing up here under ALL
+  // status before Super Admin approval — the default filter view
+  // (filterStatus === 'ALL') never excluded PENDING at all, so a
+  // just-submitted event appeared in the main Events table immediately,
+  // alongside Pending Events where it's actually meant to be reviewed
+  // first. Approved/rejected events still flow through normally once
+  // their status changes away from PENDING.
+  const eventList        = Array.isArray(events)
+    ? events
+        .filter((e: any) => e.status !== 'PENDING')
+        .map((e: any) => ({ ...e, title: e.title || e.venue_name || e.event_name || 'Untitled', genre: parseGenre(e.genre) }))
+    : [];
 
   const filteredEvents = eventList.filter((e: any) => {
     const _name = (e.venue_name || e.title || e.event_name || '').toLowerCase();
