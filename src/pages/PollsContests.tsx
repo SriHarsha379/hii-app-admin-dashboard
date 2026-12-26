@@ -694,6 +694,18 @@ export default function PollsContests() {
                           Activate
                         </button>
                       )}
+                      {/* FIXED (Point 6): the backend's PATCH /contests/:id/status
+                          already supported setting a contest back to PENDING —
+                          only this Activate button (PENDING -> ACTIVE) existed, with
+                          no symmetric way to deactivate an already-active one. */}
+                      {contest.status === 'ACTIVE' && (
+                        <button
+                          onClick={() => updateContestStatusMutation.mutate({ id: (contest._id || contest._id || contest.id), status: 'PENDING' })}
+                          className="text-[10px] px-2 py-1 rounded-lg font-bold border border-white/10 bg-white/5 text-white/60 hover:bg-white/10 hover:text-white transition-all uppercase"
+                        >
+                          Deactivate
+                        </button>
+                      )}
                       <div className="relative">
                         <button
                           onClick={(e) => { e.stopPropagation(); setOpenContestMenuId(openContestMenuId === (contest._id || contest.id) ? null : (contest._id || contest.id)); }}
