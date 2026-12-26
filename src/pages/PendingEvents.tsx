@@ -10,8 +10,11 @@ import {
   MapPin,
   Building2,
   Clock,
+  Eye,
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '../lib/utils';
+import EventProfilePreview from '../components/EventProfilePreview';
 
 import { API_BASE } from '../lib/apiConfig';
 
@@ -28,6 +31,11 @@ export default function PendingEvents() {
   const queryClient = useQueryClient();
   const { success, error: toastError } = useToast();
   const [actingId, setActingId] = useState<string | null>(null);
+  // FIXED (Point 4): there was no way to see the full event — gallery,
+  // about text, lineup, ticket info — before deciding to approve or
+  // reject it; only the few summary fields shown in this list. Reuses
+  // EventProfilePreview, the same drawer already wired up in Clubs.tsx.
+  const [previewEvent, setPreviewEvent] = useState<any>(null);
 
   const { data: pending, isLoading } = useQuery({
     queryKey: ['pending-events'],
@@ -121,6 +129,12 @@ export default function PendingEvents() {
 
                 <div className="flex items-center gap-2 shrink-0">
                   <button
+                    onClick={() => setPreviewEvent(e)}
+                    className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest text-white/60 hover:bg-white/10 hover:text-white transition-all flex items-center gap-1.5"
+                  >
+                    <Eye className="w-3.5 h-3.5" /> Preview
+                  </button>
+                  <button
                     onClick={() => { if (confirm(`Reject "${e.venue_name || e.title}"? This cannot be undone.`)) actMutation.mutate({ id: e._id, action: 'reject' }); }}
                     disabled={actingId === e._id}
                     className="px-4 py-2 rounded-xl bg-red-500/10 border border-red-500/20 text-[10px] font-black uppercase tracking-widest text-red-400 hover:bg-red-500/20 transition-all flex items-center gap-1.5 disabled:opacity-50"
@@ -144,6 +158,32 @@ export default function PendingEvents() {
           ))}
         </div>
       )}
+
+      <AnimatePresence>
+        {previewEvent && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/70 z-[170]"
+              onClick={() => setPreviewEvent(null)}
+            />
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+              className="fixed inset-y-0 right-0 w-full max-w-[420px] bg-[#08080c] z-[180] shadow-[0_0_100px_rgba(0,0,0,0.8)] border-l border-white/5 overflow-y-auto"
+            >
+              <EventProfilePreview
+                eventData={previewEvent}
+                onClose={() => setPreviewEvent(null)}
+              />
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
