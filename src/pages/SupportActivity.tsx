@@ -455,6 +455,20 @@ export default function SupportActivity() {
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setIsFilterMenuOpen(false)} />
                       <div className="absolute right-6 top-24 z-20 w-44 rounded-2xl bg-[#0B0B0F] border border-white/10 shadow-2xl overflow-hidden">
+                        {/* Point 13: explicit "All Status" entry — previously the
+                            only way to see everything again was the separate
+                            "Clear Filter" button below, which isn't obviously
+                            the same thing as a status option to someone
+                            scanning this list. */}
+                        <button
+                          onClick={() => { setStatusFilter(null); setIsFilterMenuOpen(false); }}
+                          className={cn(
+                            "w-full flex items-center justify-between px-5 py-3 text-xs font-bold uppercase tracking-wider transition-all",
+                            !statusFilter ? "text-primary bg-primary/5" : "text-white/60 hover:bg-white/5 hover:text-white"
+                          )}
+                        >
+                          All Status
+                        </button>
                         {['OPEN', 'PENDING', 'RESOLVED', 'CLOSED'].map((s) => (
                           <button
                             key={s}
