@@ -251,11 +251,18 @@ export default function Settings() {
     confirmPassword: ''
   });
 
+  // FIXED (Point 4): removed the Theme selector entirely — there is no
+  // light/dark theme system in this app at all (confirmed directly: no
+  // CSS-variable theming, no documentElement class toggling, no theme
+  // context anywhere in the codebase; every page is hardcoded to dark
+  // Tailwind colours). Saving "Light Theme" here never actually changed
+  // anything, which read as "resets to dark theme" since nothing visibly
+  // happened either way. Re-add this control once a real theme system
+  // exists to back it.
   const [preferences, setPreferences] = useState({
     language: 'en',
     timezone: 'IST',
-    currency: 'INR',
-    theme: 'dark'
+    currency: 'INR'
   });
 
   const handleSave = async () => {
@@ -730,21 +737,6 @@ export default function Settings() {
                         >
                           <option value="IST">Standard Time (IST)</option>
                           <option value="UTC">Universal Time (UTC)</option>
-                        </select>
-                        <ChevronDown className="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 pointer-events-none group-focus-within/field:rotate-180 transition-transform" />
-                      </div>
-                    </div>
-                    <div className="space-y-4 group/field col-span-full">
-                      <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Theme</label>
-                      <div className="relative">
-                        <select
-                          value={preferences.theme}
-                          onChange={(e) => setPreferences({ ...preferences, theme: e.target.value })}
-                          className="w-full bg-[#09090B] border border-white/10 rounded-[28px] px-8 py-5 text-sm text-white focus:outline-none focus:border-purple-400 appearance-none font-medium"
-                        >
-                          <option value="dark">Dark Theme (OLED)</option>
-                          <option value="light">Light Theme</option>
-                          <option value="system">System Default</option>
                         </select>
                         <ChevronDown className="absolute right-6 top-1/2 -translate-y-1/2 w-4 h-4 text-white/20 pointer-events-none group-focus-within/field:rotate-180 transition-transform" />
                       </div>
