@@ -126,6 +126,30 @@ export default function SupportActivity() {
   // Point 6: delete a resolved/closed support request. Backend enforces
   // the Resolve/Closed-only restriction — this mutation just surfaces
   // whatever error it returns if that check fails.
+  // Point 12: delete a resolved/rejected user complaint. Backend
+  // enforces the same restriction as deleteRequestMutation above — this
+  // mutation just surfaces whatever error it returns if that check fails.
+  const deleteComplaintMutation = useMutation({
+    mutationFn: async (id: string) => {
+      const res = await fetch(`${API_BASE}/users/delete_report/${id}`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) {
+        throw new Error(json?.message || 'Failed to delete complaint');
+      }
+      return json;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['complaints'] });
+      setSelectedItem(null);
+    },
+    onError: (err: any) => {
+      alert(err.message || 'Something went wrong');
+    },
+  });
+
   const deleteRequestMutation = useMutation({
     mutationFn: async (id: string) => {
       const res = await fetch(`${API_BASE}/support-requests/delete/${id}`, {
@@ -585,16 +609,21 @@ export default function SupportActivity() {
               </div>
 
               <div className="flex gap-3 pt-4">
-                {activeTab === 'requests' && (
-                  <button
-                    onClick={() => { if (confirm('Delete this request permanently? This cannot be undone.')) deleteRequestMutation.mutate(selectedItem.id); }}
-                    disabled={deleteRequestMutation.isPending}
-                    title="Only available for resolved or closed requests"
-                    className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-bold hover:bg-red-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
-                  >
-                    {deleteRequestMutation.isPending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                  </button>
-                )}
+                {(activeTab === 'requests' || activeTab === 'complaints') && (() => {
+                  const isComplaint = activeTab === 'complaints';
+                  const mutation = isComplaint ? deleteComplaintMutation : deleteRequestMutation;
+                  const label = isComplaint ? 'complaint' : 'request';
+                  return (
+                    <button
+                      onClick={() => { if (confirm(`Delete this ${label} permanently? This cannot be undone.`)) mutation.mutate(selectedItem.id); }}
+                      disabled={mutation.isPending}
+                      title={`Only available for resolved or ${isComplaint ? 'rejected' : 'closed'} ${label}s`}
+                      className="px-4 py-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm font-bold hover:bg-red-500/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+                    >
+                      {mutation.isPending ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                    </button>
+                  );
+                })()}
                 <button
                   onClick={() => updateStatusMutation.mutate({ id: selectedItem.id, type: activeTab as any, status: 'CLOSED' })}
                   disabled={updateStatusMutation.isPending}
