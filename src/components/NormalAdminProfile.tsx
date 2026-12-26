@@ -421,7 +421,7 @@ export default function NormalAdminProfile() {
                   <div
                     key={item._id || item.id}
                     className="glass-card p-5 rounded-3xl border border-white/5 hover:border-primary/30 transition-all space-y-4 relative overflow-hidden group cursor-pointer"
-                    onClick={() => navigate('/polls-contests')}
+                    onClick={() => navigate(`/polls-contests?type=${item.type === 'CONTEST' ? 'contest' : 'poll'}&id=${item._id || item.id}`)}
                   >
                     <div className="absolute top-0 right-0 p-4 opacity-[0.02] group-hover:opacity-[0.05] transition-opacity">
                       <Zap className="w-16 h-16 text-primary" />
@@ -509,8 +509,20 @@ export default function NormalAdminProfile() {
                   icon: Building2,
                   onClick: () => navigate('/clubs'),
                 },
-                // FIXED: "Active Contests" was removed per the client — it
-                // landed on the exact same /polls-contests page as "Active
+                {
+                  // FIXED (Normal Admin 2, Point 5.II): re-added per client
+                  // request. The earlier removal was specifically because
+                  // this and "Active Polls" both landed on the exact same
+                  // generic destination — now distinct (Contests tab via
+                  // ?tab=contests, vs the default Polls tab), so showing
+                  // both here is meaningful again.
+                  label: 'Active Contests',
+                  value: activeContests,
+                  color: 'text-amber-400',
+                  icon: Trophy,
+                  onClick: () => navigate('/polls-contests?tab=contests'),
+                },
+                // (old removal note below kept for history; "Active
                 // Polls" above, so showing both read as a duplicated,
                 // confusing link rather than two distinct destinations.
               ].map(stat => (

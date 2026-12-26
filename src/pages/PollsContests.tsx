@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -98,6 +99,7 @@ export default function PollsContests() {
   const [activeTab, setActiveTab] = useState('polls');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedPoll, setSelectedPoll] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [newPoll, setNewPoll] = useState({ title: '', city: 'ALL', endDate: '', options: ['', ''] });
   const [sortField, setSortField] = useState('end_date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
@@ -132,6 +134,42 @@ export default function PollsContests() {
   const [isAddContestModalOpen, setIsAddContestModalOpen] = useState(false);
   const [selectedContest, setSelectedContest] = useState<any>(null);
   const [newContest, setNewContest] = useState({ title: '', city: 'ALL', rules: '', reward: '', deadline: '' });
+
+  // FIXED (Point 5.I): clicking a specific poll or contest from Overview's
+  // "Latest Polls & Contests" widget always landed on this page's generic
+  // default view (whichever tab happened to be open), not the clicked
+  // item's own detail — there was no way to deep-link to a specific one
+  // at all. Reads ?type=poll|contest&id=<id> once that list has loaded,
+  // switches to the right tab, and opens that exact item's modal.
+  useEffect(() => {
+    // Plain tab switch with no specific item (e.g. a Quick Stats link),
+    // distinct from the deep-link-to-one-item case just below.
+    const tab = searchParams.get('tab');
+    if (tab === 'contests' || tab === 'polls') {
+      setActiveTab(tab);
+      setSearchParams({}, { replace: true });
+    }
+
+    const type = searchParams.get('type');
+    const id = searchParams.get('id');
+    if (!type || !id) return;
+
+    if (type === 'poll' && Array.isArray(polls)) {
+      const match = polls.find((p: any) => String(p._id || p.id) === id);
+      if (match) {
+        setActiveTab('polls');
+        setSelectedPoll(match);
+        setSearchParams({}, { replace: true });
+      }
+    } else if (type === 'contest' && Array.isArray(contests)) {
+      const match = contests.find((c: any) => String(c._id || c.id) === id);
+      if (match) {
+        setActiveTab('contests');
+        setSelectedContest(match);
+        setSearchParams({}, { replace: true });
+      }
+    }
+  }, [searchParams, polls, contests, setSearchParams]);
 
   const { data: participants, isLoading: participantsLoading } = useQuery({
     queryKey: ['contest_participants', (selectedContest?._id || selectedContest?._id || selectedContest?.id)],
