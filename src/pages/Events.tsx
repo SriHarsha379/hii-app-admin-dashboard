@@ -83,8 +83,11 @@ const statusColors: any = {
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const eventId   = (e: any) => e?._id || e?.id || '';
 const statusLabel = (e: any) => {
-  if (e.status === 'LIVE' || e.status === 'UPCOMING') return 'ACTIVE';
-  if (e.status === 'COMPLETED') return 'PAST';
+  // FIXED (Point 7): matches the real status enum (ACTIVE/CANCELLED/
+  // PENDING/REJECTED) instead of LIVE/UPCOMING/COMPLETED, which never
+  // actually occur in the data.
+  const end = e.end_date || e.date;
+  if (e.status === 'ACTIVE' && end && new Date(end) < new Date()) return 'PAST';
   return e.status || 'ACTIVE';
 };
 
@@ -757,9 +760,22 @@ export default function Events() {
     const _name = (e.venue_name || e.title || e.event_name || '').toLowerCase();
 
     const matchesSearch  = _name.includes(searchTerm.toLowerCase()) || (e.city || '').toLowerCase().includes(searchTerm.toLowerCase());
+    // FIXED (Point 7): the real Event status enum is PENDING / ACTIVE /
+    // REJECTED / CANCELLED (confirmed directly against the database —
+    // there is no LIVE, UPCOMING or COMPLETED status anywhere in the
+    // data). Checking for those non-existent values meant selecting
+    // "Active" here always returned zero events, in every city, which is
+    // exactly the symptom reported ("no events" when filtering city +
+    // status together) — it wasn't a city-matching problem at all.
+    // "Past" has no literal status of its own; it means the event's own
+    // end date (or start date, for single-day events) has already gone by.
     let   matchesStatus  = true;
-    if      (filterStatus === 'ACTIVE')    matchesStatus = e.status === 'LIVE' || e.status === 'UPCOMING';
-    else if (filterStatus === 'PAST')      matchesStatus = e.status === 'COMPLETED';
+    const eventEnded = (() => {
+      const end = e.end_date || e.date;
+      return !!end && new Date(end) < new Date();
+    })();
+    if      (filterStatus === 'ACTIVE')    matchesStatus = e.status === 'ACTIVE' && !eventEnded;
+    else if (filterStatus === 'PAST')      matchesStatus = eventEnded;
     else if (filterStatus !== 'ALL')       matchesStatus = e.status === filterStatus;
     const matchesCity = filterCity === 'ALL' || (e.city || '').toLowerCase() === filterCity.toLowerCase();
     // Club Admin only sees their own events
@@ -792,7 +808,7 @@ export default function Events() {
   const totalPages = Math.ceil(filteredEvents.length / PAGE_SIZE);
   const paginatedEvents = filteredEvents.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  const liveCount        = filteredEvents.filter((e: any) => e.status === 'LIVE' || e.status === 'UPCOMING').length;
+  const liveCount        = filteredEvents.filter((e: any) => e.status === 'ACTIVE').length;
   const cancelledCount   = filteredEvents.filter((e: any) => e.status === 'CANCELLED').length;
   const totalAttendance  = filteredEvents.reduce((s: number, e: any) => s + (Number(e.attendance)   || 0), 0);
   const totalTicketsSold = filteredEvents.reduce((s: number, e: any) => s + (Number(e.tickets_sold) || 0), 0);
