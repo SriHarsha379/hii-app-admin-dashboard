@@ -1016,9 +1016,26 @@ const approveEventMutation = useMutation({
   const totalPagesClubs = Math.ceil(filteredClubs.length / PAGE_SIZE);
   const paginatedClubs = filteredClubs.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
-  const featurableClubs = filteredClubs.map((c: any) => {
+  // FIXED (Point 9): this previously derived from filteredClubs — the
+  // main table's search/city/status filters — so whatever those happened
+  // to be set to silently restricted what showed up here too, even
+  // though "Feature a Club" is a separate workflow. If the page had been
+  // left filtered to, say, Bangalore only, Delhi and Goa clubs would
+  // "fail to fetch" in this modal despite being real, available clubs.
+  // Now built from the full, unfiltered clubs list instead — the only
+  // legitimate requirement for being featurable is actually having a
+  // venue, kept as-is below. Also prefixes venue_image with the uploads
+  // base: it's stored as a bare filename, and the modal was passing it
+  // straight through as an <img> src with no host at all.
+  const featurableClubs = (Array.isArray(clubs) ? clubs : []).map((c: any) => {
     const venue = getVenueForVendor(c._id || c.id); if (!venue) return null;
-    return { _id: venue._id, venue_name: venue.venue_name || c.name, city: c.city, venue_image: venue.venue_image };
+    const img = venue.venue_image || '';
+    return {
+      _id: venue._id,
+      venue_name: venue.venue_name || c.name,
+      city: c.city,
+      venue_image: img ? (/^https?:\/\//i.test(img) ? img : `${UPLOADS_BASE}/${img}`) : '',
+    };
   }).filter(Boolean);
 
   // ── CLUB_ADMIN view (unchanged logic, kept intact) ─────────────────────
