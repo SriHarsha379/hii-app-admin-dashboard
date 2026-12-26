@@ -27,6 +27,14 @@ import EventProfilePreview from './EventProfilePreview';
 import ClubProfilePreview from './ClubProfilePreview';
 
 import { API_BASE } from '../lib/apiConfig';
+// FIXED (Normal Admin 2, Points 1.I and 2): both the event poster and
+// the club avatar below were passing a bare uploaded filename straight
+// through as an <img> src with no host at all — the browser then tried
+// to load it relative to the admin dashboard's own domain, which 404s.
+// Same bug as already fixed in several other files (Clubs.tsx,
+// FeatureClubModal.tsx); this file never got the equivalent fix.
+const UPLOADS_BASE = API_BASE.replace(/\/api\/v1\/admin\/?$/, '/uploads');
+const assetUrl = (f?: string | null) => !f ? '' : (/^https?:\/\//i.test(f) ? f : `${UPLOADS_BASE}/${f}`);
 export default function NormalAdminProfile() {
   const { user, token } = useAuth();
   const navigate = useNavigate();
@@ -128,7 +136,7 @@ export default function NormalAdminProfile() {
     // FIXED: portrait_url doesn't exist on the Vendor schema at all — the
     // real, always-populated club photo field is business_image.
     if (club.business_image) {
-      return <img src={club.business_image} className="w-full h-full object-cover" alt={club.name} />;
+      return <img src={assetUrl(club.business_image)} className="w-full h-full object-cover" alt={club.name} />;
     }
     return (
       <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary text-lg font-black">
@@ -255,7 +263,7 @@ export default function NormalAdminProfile() {
                 >
                   <div className="aspect-[16/9] relative overflow-hidden">
                     <img
-                      src={event.venue_image || null}
+                      src={assetUrl(event.venue_image) || null}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                       alt={event.title}
                     />
