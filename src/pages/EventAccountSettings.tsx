@@ -53,7 +53,7 @@ const INITIAL_DATA = {
 
 export default function EventAccountSettings() {
   const navigate = useNavigate();
-  const { logout, user, token } = useAuth();
+  const { logout, user, token, updateUser } = useAuth();
   const queryClient = useQueryClient();
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showApprovalDialog, setShowApprovalDialog] = useState(false);
@@ -230,6 +230,10 @@ export default function EventAccountSettings() {
         description: formData.description,
         ...(profileImageFile ? { business_image: profileImageFile } : {}),
       });
+      // FIXED (Point 9): the top bar reads user.name, a snapshot cached
+      // at login/registration time, so saving a new Manager Name here
+      // never reflected there until the next full re-login.
+      updateUser({ name: formData.fullName });
       setInitialData((prev: any) => ({ ...prev, fullName: formData.fullName, description: formData.description }));
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
@@ -501,7 +505,7 @@ export default function EventAccountSettings() {
 
               {/* Form Fields Group */}
               <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-8 order-1 lg:order-2">
-                <FieldGroup label="Company Name" name="fullName" value={formData.fullName} onChange={handleChange} icon={<User className="w-4 h-4" />} />
+                <FieldGroup label="Manager Name" name="fullName" value={formData.fullName} onChange={handleChange} icon={<User className="w-4 h-4" />} />
                 <FieldGroup label="Contact Number" name="phone" value={formData.phone} onChange={handleChange} icon={<Phone className="w-4 h-4" />} />
                 <div className="md:col-span-2">
                   <FieldGroup label="Liaison Email" name="email" value={formData.email} onChange={handleChange} icon={<Mail className="w-4 h-4" />} />
