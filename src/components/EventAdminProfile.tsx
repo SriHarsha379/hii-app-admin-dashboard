@@ -29,6 +29,8 @@ import EventProfilePreview from './EventProfilePreview';
 import ClubProfilePreview from './ClubProfilePreview';
 
 import { API_BASE } from '../lib/apiConfig';
+const UPLOADS_BASE = API_BASE.replace(/\/api\/v1\/admin\/?$/, '/uploads');
+const assetUrl = (f?: string | null) => !f ? '' : (/^https?:\/\//i.test(f) ? f : `${UPLOADS_BASE}/${f}`);
 export default function EventAdminProfile() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -76,7 +78,24 @@ export default function EventAdminProfile() {
     .sort((a: any, b: any) => new Date(a.date || a.createdAt || 0).getTime() - new Date(b.date || b.createdAt || 0).getTime());
   const pastEvents = eventList.filter(e => e.status === 'COMPLETED');
 
-  const associatedClubs = (Array.isArray(clubs) ? clubs : []).slice(0, 4);
+  // FIXED (Points 12, 13): this was just the first 4 entries of the
+  // entire global vendor list — unrelated to whether this organizer had
+  // ever actually hosted anything there, and it could include other
+  // event organizers too (vendor_type: 'event_organizer'), since this
+  // list isn't scoped to real clubs at all. Now derived from this
+  // organizer's own events (the /event/get_all_event endpoint already
+  // scopes to the logged-in organizer server-side), matched against the
+  // real clubs (vendor_type !== 'event_organizer') they were actually
+  // held at.
+  const partnerClubIds = new Set(
+    eventList
+      .map((e: any) => (typeof e.vendor_id === 'object' ? e.vendor_id?._id : e.vendor_id))
+      .filter(Boolean)
+      .map(String)
+  );
+  const associatedClubs = (Array.isArray(clubs) ? clubs : [])
+    .filter((c: any) => c.vendor_type !== 'event_organizer')
+    .filter((c: any) => partnerClubIds.has(String(c._id || c.id)));
 
   // The event organiser's own vendor record — same lookup pattern as
   // ClubAdminProfile — used to show real verification status instead of
@@ -105,8 +124,12 @@ export default function EventAdminProfile() {
           <div className="space-y-6 flex-1">
             <div className="space-y-2">
               <div className="flex items-center gap-3 flex-wrap">
+                {/* FIXED (Point 4): was reading user.organisation — a snapshot
+                    cached at login time — instead of the freshly-fetched
+                    vendor record, so a saved company-name change never
+                    showed here until the next full re-login. */}
                 <h1 className="text-4xl font-black text-white tracking-tighter uppercase leading-none">
-                  {user?.organisation || user?.name || 'Event Admin'}
+                  {ownVendorData?.name || user?.organisation || user?.name || 'Event Admin'}
                 </h1>
                 <span className={cn(
                   'px-3 py-1 rounded-full border text-[9px] font-black tracking-widest uppercase',
@@ -343,7 +366,7 @@ export default function EventAdminProfile() {
                 <div className="relative">
                   <div className="w-28 h-28 rounded-[32px] overflow-hidden border-2 border-white/10 group-hover:border-primary/50 transition-all duration-500 shadow-2xl">
                     <img
-                      src={club.business_image || `https://api.dicebear.com/7.x/initials/svg?seed=${club.name}`}
+                      src={assetUrl(club.business_image) || `https://api.dicebear.com/7.x/initials/svg?seed=${club.name}`}
                       className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
                       alt=""
                     />
