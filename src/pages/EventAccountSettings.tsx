@@ -170,13 +170,18 @@ export default function EventAccountSettings() {
     formData.address !== initialData.address;
 
   // Box 2 Changes (Non-sensitive: Bio, Contact, Socials)
+  // FIXED (Point 5): uploading a new profile photo (with nothing else
+  // changed) never made the Save Changes button appear at all — this
+  // condition, which the button's disabled state is directly gated on,
+  // never checked profileImageFile.
   const hasBox2Changes =
     formData.fullName !== initialData.fullName ||
     formData.email !== initialData.email ||
     formData.phone !== initialData.phone ||
     formData.description !== initialData.description ||
     JSON.stringify(formData.categories) !== JSON.stringify(initialData.categories) ||
-    JSON.stringify(formData.socialLinks) !== JSON.stringify(initialData.socialLinks);
+    JSON.stringify(formData.socialLinks) !== JSON.stringify(initialData.socialLinks) ||
+    profileImageFile !== null;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
