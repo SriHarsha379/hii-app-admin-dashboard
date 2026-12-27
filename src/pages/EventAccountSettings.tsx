@@ -276,6 +276,12 @@ export default function EventAccountSettings() {
         social_linkedin: formData.socialLinks.linkedin,
         social_facebook: formData.socialLinks.facebook,
         social_youtube: formData.socialLinks.youtube,
+        // FIXED: this confirmation dialog implied the account would be
+        // flagged for Super Admin re-review, but nothing was ever sent to
+        // actually do that — the save just updated the fields. The
+        // backend only allows this flag to push is_verified to false,
+        // never true, so this can't be used to self-approve.
+        resubmit_for_review: true,
       });
       setInitialData((prev: any) => ({
         ...prev,
