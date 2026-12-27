@@ -1824,18 +1824,35 @@ export default function Events() {
                         </div>
                         <div className="space-y-3">
                           <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Vendor / Organizer</label>
-                          {isEventAdmin ? (
-                            <div className="flex items-center gap-3 py-4 pl-6 pr-8 rounded-2xl text-sm bg-[#09090B] border border-white/5 text-white/60" title="Locked to your account">
-                              <Building2 className="text-white/20 w-4 h-4 shrink-0" />
-                              <span className="truncate">{ownVendor?.name || user?.organisation || 'Your organisation'}</span>
-                              <Lock className="ml-auto text-white/15 w-3.5 h-3.5 shrink-0" />
-                            </div>
-                          ) : (
-                            <div className="relative">
-                              
-                              <SingleSelectDropdown value={eventFormData.vendor_id || eventFormData.venue_id} onChange={(vendorId) => { const selectedVendor = vendorList.find((v: any) => (v._id || v.id) === vendorId); setEventFormData({ ...eventFormData, vendor_id: vendorId, venue_id: vendorId, capacity: selectedVendor?.capacity ? String(selectedVendor.capacity) : eventFormData.capacity }); }} options={(isEventAdmin || user?.role === "CLUB_ADMIN" ? vendorList.filter((v: any) => (v._id || v.id) === user?.vendorId || v.name === user?.organisation) : vendorList).map((v: any) => ({ label: v.name, value: v._id || v.id }))} placeholder="Select organiser / venue..." />
-                            </div>
-                          )}
+                          <div className="relative">
+                            {/* FIXED (Point 14): event organisers host events at
+                                different partner clubs, not a venue of their own —
+                                locking this to "your own account" put the
+                                organiser's own (non-venue) address on every event.
+                                Now they pick the actual club/venue here, same as
+                                Super Admin/Normal Admin, and that selection also
+                                seeds the Location section below with that club's
+                                registered address (still editable there). */}
+                            <SingleSelectDropdown
+                              value={eventFormData.vendor_id || eventFormData.venue_id}
+                              onChange={(vendorId) => {
+                                const selectedVendor = vendorList.find((v: any) => (v._id || v.id) === vendorId);
+                                setEventFormData({
+                                  ...eventFormData,
+                                  vendor_id: vendorId,
+                                  venue_id: vendorId,
+                                  capacity: selectedVendor?.capacity ? String(selectedVendor.capacity) : eventFormData.capacity,
+                                  ...(isEventAdmin && selectedVendor ? {
+                                    address: selectedVendor.address || eventFormData.address,
+                                    latitude: selectedVendor.latitude ?? eventFormData.latitude,
+                                    longitude: selectedVendor.longitude ?? eventFormData.longitude,
+                                  } : {}),
+                                });
+                              }}
+                              options={(user?.role === "CLUB_ADMIN" ? vendorList.filter((v: any) => (v._id || v.id) === user?.vendorId || v.name === user?.organisation) : isEventAdmin ? vendorList.filter((v: any) => v.vendor_type !== 'event_organizer') : vendorList).map((v: any) => ({ label: v.name, value: v._id || v.id }))}
+                              placeholder="Select organiser / venue..."
+                            />
+                          </div>
                         </div>
                         <div className="space-y-3">
                           <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Genres <span className="text-white/20 normal-case tracking-normal"></span></label>
@@ -1922,7 +1939,7 @@ export default function Events() {
                         onboarding/claim time). Only Super Admin/Normal
                         Admin keep the map picker, so they can still move
                         an event elsewhere if a club needs to relocate. */}
-                    {(isClubAdmin || isEventAdmin) ? (
+                    {isClubAdmin ? (
                       <FormSection title="Location" icon={<MapPin className="w-4 h-4" />}>
                         <div className="flex items-center gap-3 py-4 pl-6 pr-8 rounded-2xl text-sm bg-[#09090B] border border-white/5 text-white/60" title="Set from your club's registered address">
                           <MapPin className="text-white/20 w-4 h-4 shrink-0" />
@@ -1932,6 +1949,11 @@ export default function Events() {
                       </FormSection>
                     ) : (
                       <FormSection title="Location" icon={<MapPin className="w-4 h-4" />}>
+                        {/* FIXED (Point 14): was also locked for EVENT_ADMIN to
+                            their own organisation's address — now editable, and
+                            pre-filled from whichever club is picked above since
+                            event organisers host at different venues, not one
+                            of their own. */}
                         <LocationPicker
                           value={{ address: eventFormData.address, latitude: eventFormData.latitude, longitude: eventFormData.longitude }}
                           onChange={(loc) => setEventFormData({ ...eventFormData, address: loc.address, latitude: loc.latitude, longitude: loc.longitude })}
