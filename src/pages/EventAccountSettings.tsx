@@ -155,6 +155,11 @@ export default function EventAccountSettings() {
         facebook: myVendor?.social_facebook || '',
         youtube: myVendor?.social_youtube || '',
       },
+      // FIXED (Point 6): same gap as socialLinks above — categories
+      // always fell back to INITIAL_DATA's empty array, even when
+      // myVendor genuinely had saved ones (see event_categories, now a
+      // real field — vendorModel.js).
+      categories: myVendor?.event_categories || [],
     };
     setInitialData(next);
     setFormData(next);
@@ -218,23 +223,32 @@ export default function EventAccountSettings() {
   // FIXED: was purely local — flashed "Box Updated" for 3 seconds with
   // zero backend call, so nothing typed here ever actually saved.
   // Only mapping fields that have a genuine home on the real Vendor
-  // schema (contact_person, description) — email/phone are left as
-  // display-only here since they're also the account's login
-  // credentials on this schema, not safe to silently overwrite via a
-  // casual save; categories/socialLinks have no backend field to save
-  // into at all yet.
+  // schema (contact_person, description, event_categories, social
+  // links) — email/phone are left as display-only here since they're
+  // also the account's login credentials on this schema, not safe to
+  // silently overwrite via a casual save.
+  //
+  // FIXED (Point 6): categories and socialLinks are collected right
+  // here in this box (its own label is "Bio, Contact, Socials") but
+  // were never actually sent — event_categories/social_* are now real
+  // Vendor fields (see vendorModel.js), so this sends them too.
   const handleSaveBox2 = async () => {
     try {
       await updateVendorMutation.mutateAsync({
         contact_person: formData.fullName,
         description: formData.description,
+        event_categories: formData.categories,
+        social_instagram: formData.socialLinks.instagram,
+        social_linkedin: formData.socialLinks.linkedin,
+        social_facebook: formData.socialLinks.facebook,
+        social_youtube: formData.socialLinks.youtube,
         ...(profileImageFile ? { business_image: profileImageFile } : {}),
       });
       // FIXED (Point 9): the top bar reads user.name, a snapshot cached
       // at login/registration time, so saving a new Manager Name here
       // never reflected there until the next full re-login.
       updateUser({ name: formData.fullName });
-      setInitialData((prev: any) => ({ ...prev, fullName: formData.fullName, description: formData.description }));
+      setInitialData((prev: any) => ({ ...prev, fullName: formData.fullName, description: formData.description, categories: [...formData.categories], socialLinks: { ...formData.socialLinks } }));
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
     } catch (err: any) {
