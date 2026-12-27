@@ -339,7 +339,7 @@ export default function EventAccountSettings() {
               <h2 className="text-2xl font-black text-white tracking-tight uppercase">Company Verification</h2>
             </div>
             <p className="text-[11px] text-muted-foreground/60 leading-relaxed max-w-3xl font-medium">
-              NOTE: Changes to Company Details or Contact Information will require manual review and approval by our team. You will be logged out upon submission.
+              NOTE: Changes to Company Details or Contact Information will require manual review and approval by our team. You won't be able to log back in until a Super Admin reviews and re-approves your account.
             </p>
           </div>
           <div className="flex items-center gap-4 shrink-0">
