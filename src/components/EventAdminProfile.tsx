@@ -22,7 +22,8 @@ import {
   Users2,
   X
 } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import { cn, groupByDate } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { GlowCard } from './ui/spotlight-card';
 import EventProfilePreview from './EventProfilePreview';
@@ -103,6 +104,12 @@ export default function EventAdminProfile() {
   // dashboard session.
   const ownVendorData = (Array.isArray(clubs) ? clubs : []).find((c: any) => (c._id || c.id) === user?.vendorId || c.name === user?.organisation) || null;
 
+  // Growth chart data — built from this organizer's own events (the
+  // /event/get_all_event endpoint already scopes to the logged-in
+  // organizer server-side), grouped by real createdAt dates.
+  const eventGrowthBuckets = groupByDate(eventList, (e: any) => e.createdAt, 14, 'day');
+  const eventGrowthChartData = eventGrowthBuckets.map((bucket) => ({ date: bucket.label, Events: bucket.count }));
+
   return (
     <div className="space-y-12 animate-in fade-in duration-700 pb-20">
       {/* Company Profile Header */}
@@ -174,6 +181,42 @@ export default function EventAdminProfile() {
           </div>
         </div>
       )}
+
+      {/* Growth Overview — added alongside wiring this profile into the
+          actual "Overview" tab (was previously only reachable at the
+          separate /event-profile route). Built the same way as
+          ClubAdminProfile's: from this organizer's own events, grouped by
+          real createdAt dates over the last 14 days. */}
+      <div className="glass-card p-6 rounded-2xl">
+        <div className="flex items-center justify-between mb-6">
+          <div>
+            <h3 className="text-sm font-black text-white uppercase tracking-wider">Growth Overview</h3>
+            <p className="text-[10px] font-black text-muted-foreground uppercase tracking-[0.2em] mt-1">
+              New events — last 14 days
+            </p>
+          </div>
+        </div>
+        <div style={{minWidth:0}} className="h-[260px]">
+          <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={0}>
+            <AreaChart data={eventGrowthChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <defs>
+                <linearGradient id="colorEventAdminEvents" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%" stopColor="#A855F7" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#A855F7" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" vertical={false} />
+              <XAxis dataKey="date" stroke="rgba(255,255,255,0.2)" fontSize={12} tickLine={false} axisLine={false} />
+              <YAxis stroke="rgba(255,255,255,0.2)" fontSize={12} tickLine={false} axisLine={false} allowDecimals={false} />
+              <Tooltip
+                contentStyle={{ backgroundColor: '#12121A', borderColor: 'rgba(255,255,255,0.1)', borderRadius: '12px' }}
+                itemStyle={{ color: '#fff' }}
+              />
+              <Area type="monotone" dataKey="Events" stroke="#A855F7" strokeWidth={2} fillOpacity={1} fill="url(#colorEventAdminEvents)" />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      </div>
 
       <div className="space-y-12">
         {/* Events Section with Tabs */}

@@ -30,6 +30,7 @@ import { motion } from 'motion/react';
 import { GlowCard } from '../components/ui/spotlight-card';
 import NormalAdminProfile from '../components/NormalAdminProfile';
 import ClubAdminProfile from '../components/ClubAdminProfile';
+import EventAdminProfile from '../components/EventAdminProfile';
 
 import { API_BASE } from '../lib/apiConfig';
 function MetricCard({ title, value, change, trend, icon: Icon, updateText }: any) {
@@ -171,6 +172,13 @@ export default function Dashboard() {
   // placeholder cards), while the real, redesigned Club Admin overview only
   // existed at the separate /club-profile route and was never actually seen. ──
   if (user?.role === 'CLUB_ADMIN') return <ClubAdminProfile />;
+
+  // ── Early return for EVENT_ADMIN — same bug as CLUB_ADMIN above: fell
+  // through to the generic dashboard (just two metric cards, no charts,
+  // since those are gated to SUPER_ADMIN only), while the real, more
+  // complete Event Organizer overview only existed at the separate
+  // /event-profile route and was never actually seen as "Overview". ──
+  if (user?.role === 'EVENT_ADMIN') return <EventAdminProfile />;
 
   return (
     <div className="space-y-10 animate-in fade-in duration-700">
