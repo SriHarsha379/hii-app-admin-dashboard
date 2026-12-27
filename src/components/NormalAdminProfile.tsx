@@ -56,12 +56,28 @@ export default function NormalAdminProfile() {
     },
   });
 
+  // FIXED (Normal Admin 3, Point 1): "Total Clubs" only ever counted real
+  // Vendor records (6), but the Clubs & Venues page also lists orphan
+  // Venues — ones with no linked vendor at all — as standalone clubs (16
+  // of them, confirmed directly against the database: 22 total vs 6
+  // vendors alone). This replicates that same combined definition so the
+  // two numbers actually agree, using its own query key to avoid the
+  // ['clubs'] collision that five other files already share.
   const { data: clubs } = useQuery({
-    queryKey: ['clubs'],
+    queryKey: ['clubs', 'overview'],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/vendor/get_all_vendors`, { headers: { Authorization: `Bearer ${token}` } });
-      const json = await res.json();
-      return json.data ?? [];
+      const [vendorRes, venueRes] = await Promise.all([
+        fetch(`${API_BASE}/vendor/get_all_vendors`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE}/venue/get_all_venues`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      const vendors = (await vendorRes.json()).data ?? [];
+      const allVenues = (await venueRes.json()).data ?? [];
+      const vendorIds = new Set(vendors.map((v: any) => String(v._id || v.id)));
+      const orphanVenues = allVenues.filter((v: any) => {
+        const vid = typeof v.vendor_id === 'object' ? v.vendor_id?._id : v.vendor_id;
+        return !vid || !vendorIds.has(String(vid));
+      });
+      return [...vendors, ...orphanVenues];
     },
   });
 
