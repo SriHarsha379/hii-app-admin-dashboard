@@ -73,17 +73,52 @@ export default function EventAdminProfile() {
     }
   });
 
+  // The event organiser's own vendor record — needed here (moved earlier
+  // than before) so the overview-stats query below can use its id. Same
+  // lookup pattern as ClubAdminProfile — used to show real verification
+  // status instead of assuming the admin is already approved just
+  // because they have a dashboard session.
+  const ownVendorData = (Array.isArray(clubs) ? clubs : []).find((c: any) => (c._id || c.id) === user?.vendorId || c.name === user?.organisation) || null;
+
+  // FIXED (Point 1): Overview previously showed only two numbers derived
+  // client-side from the event list ("Successful Events", "Clubs
+  // Available"). The PDF asks for a proper breakdown — Upcoming, Active,
+  // Past, Cancelled, Followers, Featured — matching real status/date
+  // fields, with Followers a real backend aggregation across the clubs
+  // this organiser's events are linked to (an organiser has no venue of
+  // their own to track followers against directly).
+  const { data: overviewStats } = useQuery({
+    queryKey: ['event-organizer-overview-stats', ownVendorData?._id],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/analytics/event-organizer-overview?vendor_id=${ownVendorData._id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const json = await res.json();
+      return json.data ?? null;
+    },
+    enabled: Boolean(ownVendorData?._id),
+  });
+
   const eventList = Array.isArray(events) ? events.filter((e: any) => e && typeof e === 'object') : [];
-  const liveEvents = eventList.filter(e => e.status === 'LIVE');
+
+  // FIXED (Point 1): matched against LIVE/UPCOMING/COMPLETED — status
+  // values that never actually occur. The real enum is
+  // ACTIVE/CANCELLED/PENDING/REJECTED, with "past" derived from end_date
+  // rather than its own status (same real-data fix already applied in
+  // Events.tsx's statusLabel helper). These tabs were effectively always
+  // empty for real events, regardless of how many an organiser had.
+  const today = new Date().toISOString().slice(0, 10);
+  const eventEndDate = (e: any) => e.end_date || e.date;
+  const liveEvents = eventList.filter(e => e.status === 'ACTIVE' && e.start_date <= today && eventEndDate(e) >= today);
   // Was capped at .slice(0, 4) — but this is a dedicated full-page tab
   // (same as the LIVE and PAST tabs, neither of which have any cap), not a
   // small preview widget, so silently hiding anything past the 4th
   // upcoming event was inconsistent and easy to mistake for "that's all
   // there is." Still sorted so the soonest events show first.
   const upcomingEvents = eventList
-    .filter(e => e.status === 'UPCOMING')
+    .filter(e => (e.status === 'ACTIVE' || e.status === 'PENDING') && e.start_date > today)
     .sort((a: any, b: any) => new Date(a.date || a.createdAt || 0).getTime() - new Date(b.date || b.createdAt || 0).getTime());
-  const pastEvents = eventList.filter(e => e.status === 'COMPLETED');
+  const pastEvents = eventList.filter(e => e.status === 'ACTIVE' && eventEndDate(e) < today);
 
   // FIXED (Points 12, 13): this was just the first 4 entries of the
   // entire global vendor list — unrelated to whether this organizer had
@@ -104,12 +139,6 @@ export default function EventAdminProfile() {
     .filter((c: any) => c.vendor_type !== 'event_organizer')
     .filter((c: any) => partnerClubIds.has(String(c._id || c.id)));
 
-  // The event organiser's own vendor record — same lookup pattern as
-  // ClubAdminProfile — used to show real verification status instead of
-  // assuming the admin is already approved just because they have a
-  // dashboard session.
-  const ownVendorData = (Array.isArray(clubs) ? clubs : []).find((c: any) => (c._id || c.id) === user?.vendorId || c.name === user?.organisation) || null;
-
   // Growth chart data — built from this organizer's own events (the
   // /event/get_all_event endpoint already scopes to the logged-in
   // organizer server-side), grouped by real createdAt dates.
@@ -125,9 +154,21 @@ export default function EventAdminProfile() {
         </div>
 
         <div className="flex flex-col md:flex-row gap-10 items-start relative z-10">
-          <div className="relative">
+          <div className="relative shrink-0">
+            {/* FIXED (Point 1): was always a generic building icon,
+                regardless of whether the organiser had uploaded a real
+                profile photo. Same asset field (business_image) and
+                fallback pattern as ClubAdminProfile's venue photo. */}
             <div className="w-40 h-40 rounded-[40px] overflow-hidden border-2 border-primary/20 group-hover:border-primary transition-all duration-700 shadow-2xl bg-primary/10 flex items-center justify-center">
-              <Building2 className="w-16 h-16 text-primary/60" />
+              {ownVendorData?.business_image ? (
+                <img
+                  src={assetUrl(ownVendorData.business_image)}
+                  alt={ownVendorData?.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <Building2 className="w-16 h-16 text-primary/60" />
+              )}
             </div>
             <div className="absolute -bottom-3 -right-3 p-3 rounded-2xl bg-primary text-white shadow-xl border border-white/20">
               <Zap className="w-5 h-5 fill-current" />
@@ -150,11 +191,28 @@ export default function EventAdminProfile() {
                 )}>
                   {ownVendorData?.is_verified ? 'Verified' : 'Pending Verification'}
                 </span>
+                {/* FIXED (Point 1): company type was collected in Account
+                    Settings but never shown anywhere on this profile. */}
+                {ownVendorData?.company_type && (
+                  <span className="px-3 py-1 rounded-full border border-white/10 bg-white/5 text-[9px] font-black tracking-widest uppercase text-white/60">
+                    {ownVendorData.company_type}
+                  </span>
+                )}
               </div>
+              {/* FIXED (Point 1): was a static "Event management profile"
+                  caption regardless of what the organiser actually wrote
+                  in their own public description. */}
               <p className="text-muted-foreground text-sm font-medium leading-relaxed max-w-xl">
-                Event management profile
+                {ownVendorData?.description || 'No public description added yet.'}
               </p>
               <div className="flex flex-wrap gap-4 pt-2">
+                {/* FIXED (Point 1): city was collected at signup but never
+                    displayed here, same gap as the other profile fields
+                    above. */}
+                <div className="flex items-center gap-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
+                  <MapPin className="w-3.5 h-3.5 text-primary" />
+                  {(typeof ownVendorData?.city === 'object' ? ownVendorData?.city?.city_name : ownVendorData?.city) || 'City not set'}
+                </div>
                 <div className="flex items-center gap-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
                   <Mail className="w-3.5 h-3.5 text-primary" />
                   {user?.email}
@@ -204,7 +262,15 @@ export default function EventAdminProfile() {
             </div>
 
             <div className="flex flex-wrap gap-4">
-              <StatBlock label="Successful Events" value={String(pastEvents.length)} />
+              {/* FIXED (Point 1): replaced the old two client-computed
+                  numbers with the full breakdown the PDF asks for, backed
+                  by the new /analytics/event-organizer-overview endpoint. */}
+              <StatBlock label="Upcoming Events" value={String(overviewStats?.upcomingEvents ?? '—')} />
+              <StatBlock label="Active Events" value={String(overviewStats?.activeEvents ?? '—')} />
+              <StatBlock label="Past Events" value={String(overviewStats?.pastEvents ?? pastEvents.length)} />
+              <StatBlock label="Cancelled Events" value={String(overviewStats?.cancelledEvents ?? '—')} />
+              <StatBlock label="Featured Events" value={String(overviewStats?.featuredEvents ?? '—')} />
+              <StatBlock label="Followers" value={String(overviewStats?.followers ?? '—')} />
               {/* FIXED (Point 15): relabeled from "Clubs Available" — this
                   counts real clubs linked via this organiser's own events
                   (see associatedClubs above), which is exactly what "Total
