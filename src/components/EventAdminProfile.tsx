@@ -20,7 +20,13 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Users2,
-  X
+  X,
+  Globe,
+  Phone,
+  Instagram,
+  Linkedin,
+  Facebook,
+  Youtube
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { cn, groupByDate } from '../lib/utils';
@@ -153,12 +159,60 @@ export default function EventAdminProfile() {
                   <Mail className="w-3.5 h-3.5 text-primary" />
                   {user?.email}
                 </div>
+                {/* FIXED (Point 15): Company Profile had no way to see the
+                    organisation's phone, website or social links at all —
+                    these were only editable in Account Settings, never
+                    shown back here. Each only renders when actually set. */}
+                {ownVendorData?.phone_number && (
+                  <div className="flex items-center gap-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
+                    <Phone className="w-3.5 h-3.5 text-primary" />
+                    {ownVendorData.phone_number}
+                  </div>
+                )}
+                {ownVendorData?.website && (
+                  <a
+                    href={/^https?:\/\//i.test(ownVendorData.website) ? ownVendorData.website : `https://${ownVendorData.website}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex items-center gap-2 text-[10px] font-black text-muted-foreground uppercase tracking-widest bg-white/5 px-3 py-1.5 rounded-xl border border-white/5 hover:text-primary hover:border-primary/30 transition-colors"
+                  >
+                    <Globe className="w-3.5 h-3.5 text-primary" />
+                    Website
+                  </a>
+                )}
+                {ownVendorData?.social_instagram && (
+                  <a href={ownVendorData.social_instagram} target="_blank" rel="noreferrer" className="flex items-center justify-center w-8 h-8 rounded-xl bg-white/5 border border-white/5 text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors" title="Instagram">
+                    <Instagram className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                {ownVendorData?.social_linkedin && (
+                  <a href={ownVendorData.social_linkedin} target="_blank" rel="noreferrer" className="flex items-center justify-center w-8 h-8 rounded-xl bg-white/5 border border-white/5 text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors" title="LinkedIn">
+                    <Linkedin className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                {ownVendorData?.social_facebook && (
+                  <a href={ownVendorData.social_facebook} target="_blank" rel="noreferrer" className="flex items-center justify-center w-8 h-8 rounded-xl bg-white/5 border border-white/5 text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors" title="Facebook">
+                    <Facebook className="w-3.5 h-3.5" />
+                  </a>
+                )}
+                {ownVendorData?.social_youtube && (
+                  <a href={ownVendorData.social_youtube} target="_blank" rel="noreferrer" className="flex items-center justify-center w-8 h-8 rounded-xl bg-white/5 border border-white/5 text-muted-foreground hover:text-primary hover:border-primary/30 transition-colors" title="YouTube">
+                    <Youtube className="w-3.5 h-3.5" />
+                  </a>
+                )}
               </div>
             </div>
 
             <div className="flex flex-wrap gap-4">
               <StatBlock label="Successful Events" value={String(pastEvents.length)} />
-              <StatBlock label="Clubs Available" value={String(associatedClubs.length)} />
+              {/* FIXED (Point 15): relabeled from "Clubs Available" — this
+                  counts real clubs linked via this organiser's own events
+                  (see associatedClubs above), which is exactly what "Total
+                  Clubs Partnered" means. Needs real event->club linking to
+                  populate (see Point 14 fix in Events.tsx); historical
+                  events created before that fix won't be reflected here
+                  until they're re-saved with the correct venue. */}
+              <StatBlock label="Total Clubs Partnered" value={String(associatedClubs.length)} />
             </div>
           </div>
         </div>
