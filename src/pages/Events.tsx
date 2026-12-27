@@ -353,8 +353,7 @@ export default function Events() {
   const [listPage, setListPage] = useState(1);
   const [creationStep,   setCreationStep]   = useState(1);
   const [modalKey,       setModalKey]       = useState(0); // increment to force modal remount
-  const [currentPage,    setCurrentPage]    = useState(1);
-  const PAGE_SIZE = 15;
+
 
   // Scroll modal body to top whenever step changes
   React.useEffect(() => {
@@ -834,8 +833,7 @@ export default function Events() {
   // Was computed from the full unfiltered `eventList`, so the top stat
   // cards never matched whatever the search/status/city filters below had
   // narrowed the table down to. Now derived from `filteredEvents` instead.
-  const totalPages = Math.ceil(filteredEvents.length / PAGE_SIZE);
-  const paginatedEvents = filteredEvents.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+
 
   const liveCount        = filteredEvents.filter((e: any) => e.status === 'ACTIVE').length;
   const cancelledCount   = filteredEvents.filter((e: any) => e.status === 'CANCELLED').length;
@@ -1258,22 +1256,30 @@ export default function Events() {
       </div>
 
       {/* Pagination */}
-      {totalPages > 1 && (
+      {/* FIXED (Normal Admin 3, Point 3): this whole footer was driven by
+          a completely separate, unused currentPage/PAGE_SIZE=15 state —
+          the actual table above renders from pg.pageItems (the
+          usePagination hook, default page size 20), so clicking these
+          Prev/Next/page-number buttons updated currentPage but had zero
+          effect on what was actually displayed. "Showing 1-15" came from
+          this dead PAGE_SIZE constant, unrelated to the real 20-per-page
+          table. Now wired to pg's own state directly. */}
+      {pg.totalPages > 1 && (
         <div className="flex items-center justify-between px-2">
           <p className="text-[10px] font-black text-white/30 uppercase tracking-widest">
-            Showing {((currentPage - 1) * PAGE_SIZE) + 1}–{Math.min(currentPage * PAGE_SIZE, filteredEvents.length)} of {filteredEvents.length} events
+            Showing {pg.startIndex + 1}–{pg.endIndex} of {pg.totalItems} events
           </p>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-              disabled={currentPage === 1}
+              onClick={pg.prevPage}
+              disabled={!pg.hasPrev}
               className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest text-white/50 hover:text-white hover:bg-white/10 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
               ← Prev
             </button>
             <div className="flex items-center gap-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1)
-                .filter(p => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1)
+              {Array.from({ length: pg.totalPages }, (_, i) => i + 1)
+                .filter(p => p === 1 || p === pg.totalPages || Math.abs(p - pg.page) <= 1)
                 .reduce((acc: (number|string)[], p, i, arr) => {
                   if (i > 0 && (p as number) - (arr[i-1] as number) > 1) acc.push('...');
                   acc.push(p);
@@ -1282,15 +1288,15 @@ export default function Events() {
                 .map((p, i) => p === '...' ? (
                   <span key={i} className="px-2 text-white/20 text-xs">…</span>
                 ) : (
-                  <button key={i} onClick={() => setCurrentPage(p as number)}
-                      className={cn('w-8 h-8 rounded-lg text-[11px] font-black transition-all', currentPage === p ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-white/5 border border-white/10 text-white/50 hover:text-white hover:bg-white/10')}>
+                  <button key={i} onClick={() => pg.setPage(p as number)}
+                      className={cn('w-8 h-8 rounded-lg text-[11px] font-black transition-all', pg.page === p ? 'bg-primary text-white shadow-lg shadow-primary/20' : 'bg-white/5 border border-white/10 text-white/50 hover:text-white hover:bg-white/10')}>
                     {p}
                   </button>
                 ))}
             </div>
             <button
-              onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-              disabled={currentPage === totalPages}
+              onClick={pg.nextPage}
+              disabled={!pg.hasNext}
               className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest text-white/50 hover:text-white hover:bg-white/10 transition-all disabled:opacity-30 disabled:cursor-not-allowed"
             >
               Next →
