@@ -459,7 +459,10 @@ export default function ClubAdminProfile() {
                       className="group bg-white/[0.02] border border-white/5 rounded-[40px] p-6 hover:border-primary/30 transition-all cursor-pointer space-y-6 text-left"
                     >
                       <div className="aspect-[4/3] rounded-[32px] overflow-hidden border border-white/10 relative">
-                        <img src={event.poster_url || `https://picsum.photos/seed/${event.id}up/800/600`} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="" />
+                        {/* FIXED (Final Admin Update, Point 2I): poster_url
+                            holds a bare filename, not a full URL — rendered
+                            raw here instead of through assetUrl(). */}
+                        <img src={assetUrl(event.poster_url) || `https://picsum.photos/seed/${event.id}up/800/600`} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="" />
                         <div className="absolute top-4 right-4 px-4 py-2 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 text-[10px] font-black text-white uppercase tracking-widest">
                           {new Date(event.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short' })}
                         </div>
