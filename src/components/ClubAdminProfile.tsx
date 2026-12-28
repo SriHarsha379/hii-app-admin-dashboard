@@ -146,8 +146,15 @@ export default function ClubAdminProfile() {
                 className="w-full h-full object-cover"
               />
             </div>
+            {/* FIXED (Final Admin Update, Point 2F): Star Mark on the
+                profile photo when this club is Featured, replacing the
+                generic flash/Zap badge — matching Venue.is_featured. */}
             <div className="absolute -bottom-3 -right-3 p-3 rounded-2xl bg-primary text-white shadow-xl border border-white/20">
-              <Zap className="w-5 h-5 fill-current" />
+              {venueForClub?.is_featured ? (
+                <Star className="w-5 h-5 fill-current" />
+              ) : (
+                <Zap className="w-5 h-5 fill-current" />
+              )}
             </div>
           </div>
 
@@ -166,6 +173,14 @@ export default function ClubAdminProfile() {
                   )}>
                     {clubData?.is_verified ? 'Verified Venue' : 'Pending Verification'}
                   </span>
+                  {/* FIXED (Final Admin Update, Point 2F): a distinct
+                      Featured badge next to Verified Venue. */}
+                  {venueForClub?.is_featured && (
+                    <span className="px-3 py-1 rounded-full border bg-amber-400/20 text-amber-300 border-amber-400/30 text-[9px] font-black tracking-widest uppercase flex items-center gap-1.5">
+                      <Star className="w-3 h-3 fill-current" />
+                      Featured
+                    </span>
+                  )}
                 </div>
               </div>
               <p className="text-muted-foreground text-sm font-medium leading-relaxed max-w-2xl">
