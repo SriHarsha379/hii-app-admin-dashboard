@@ -30,6 +30,8 @@ import {
 import { useAuth } from '../context/AuthContext';
 import { cn, apiErrorMessage } from '../lib/utils';
 import { API_BASE } from '../lib/apiConfig';
+const UPLOADS_BASE = API_BASE.replace(/\/api\/v1\/admin\/?$/, '/uploads');
+const assetUrl = (f?: string | null) => !f ? '' : (/^https?:\/\//i.test(f) ? f : `${UPLOADS_BASE}/${f}`);
 
 const INITIAL_DATA = {
   fullName: '',
@@ -122,6 +124,36 @@ export default function EventAccountSettings() {
     },
   });
 
+  // FIXED (Final Admin Update, Points 1I/1L): the Manager Name and
+  // Contact Number fields on this page, along with the Profile Photo,
+  // are Admin-level fields (admin.name, admin.phone_number,
+  // admin.profile_image), not Vendor fields — updateVendorMutation above
+  // only ever saved to the Vendor record (contact_person, business_image),
+  // which is a different document from the one the login response and
+  // this session's own user object actually read from. That's why
+  // Manager Name reverted to the old value after logging out and back
+  // in (Point L): it was never actually written to the Admin record in
+  // the database, only patched in local client state via updateUser().
+  const updateAdminProfileMutation = useMutation({
+    mutationFn: async (fields: Record<string, any>) => {
+      const body = new FormData();
+      Object.entries(fields).forEach(([k, v]) => {
+        if (v === undefined || v === null) return;
+        body.append(k, v instanceof File ? v : String(v));
+      });
+      const res = await fetch(`${API_BASE}/auth/update`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}` },
+        body,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) {
+        throw new Error(apiErrorMessage(json, 'Failed to save admin profile'));
+      }
+      return json;
+    },
+  });
+
   // Form State
   const [initialData, setInitialData] = useState(INITIAL_DATA);
   const [formData, setFormData] = useState(INITIAL_DATA);
@@ -160,9 +192,22 @@ export default function EventAccountSettings() {
       // myVendor genuinely had saved ones (see event_categories, now a
       // real field — vendorModel.js).
       categories: myVendor?.event_categories || [],
+      // FIXED (Final Admin Update, Point 1I): "Contact Number" is a
+      // separate field from Business Phone — it's the Manager's own
+      // number, stored on the Admin record (phone_number), not the
+      // Vendor. Was never hydrated from anywhere, so it always reset
+      // blank on every load regardless of what was actually saved.
+      phone: user?.phone_number || '',
     };
     setInitialData(next);
     setFormData(next);
+    // FIXED (Final Admin Update, Point 1I): the Profile Photo preview
+    // only ever got set when a NEW file was picked in this session
+    // (handleProfileImageSelect) — it was never initialized from the
+    // vendor's already-saved business_image, so it always showed the
+    // empty upload placeholder on every reload, even with a real photo
+    // on file.
+    setProfileImagePreview(myVendor?.business_image ? assetUrl(myVendor.business_image) : null);
   }, [user, myVendor]);
 
   // Box 1 Changes (Sensitive: Company, Contact)
@@ -244,11 +289,23 @@ export default function EventAccountSettings() {
         social_youtube: formData.socialLinks.youtube,
         ...(profileImageFile ? { business_image: profileImageFile } : {}),
       });
-      // FIXED (Point 9): the top bar reads user.name, a snapshot cached
-      // at login/registration time, so saving a new Manager Name here
-      // never reflected there until the next full re-login.
-      updateUser({ name: formData.fullName });
-      setInitialData((prev: any) => ({ ...prev, fullName: formData.fullName, description: formData.description, categories: [...formData.categories], socialLinks: { ...formData.socialLinks } }));
+      // FIXED (Final Admin Update, Points 1I/1L): Manager Name, Contact
+      // Number and Profile Photo are Admin-level fields, not Vendor —
+      // this call actually persists them to the Admin record (unlike the
+      // old updateUser-only approach, which only ever patched local
+      // client state, so the real database value never changed and a
+      // fresh login kept showing the old name/photo).
+      const adminResult = await updateAdminProfileMutation.mutateAsync({
+        name: formData.fullName,
+        phone: formData.phone,
+        ...(profileImageFile ? { profile_image: profileImageFile } : {}),
+      });
+      updateUser({
+        name: adminResult?.data?.name ?? formData.fullName,
+        phone_number: adminResult?.data?.phone_number ?? formData.phone,
+        avatar: adminResult?.data?.profile_image ?? undefined,
+      });
+      setInitialData((prev: any) => ({ ...prev, fullName: formData.fullName, phone: formData.phone, description: formData.description, categories: [...formData.categories], socialLinks: { ...formData.socialLinks } }));
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
     } catch (err: any) {
