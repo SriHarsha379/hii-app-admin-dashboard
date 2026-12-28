@@ -133,15 +133,23 @@ export default function EventAdminProfile() {
   // scopes to the logged-in organizer server-side), matched against the
   // real clubs (vendor_type !== 'event_organizer') they were actually
   // held at.
+  // FIXED (Final Admin Update, Point 1D): was counting a club the
+  // moment ANY event (even pending/upcoming) was linked to it. Total
+  // Clubs Partnered should reflect real, completed partnerships —
+  // scoped to pastEvents (defined above) — and deduped by name, since
+  // the same real venue can exist as more than one Vendor record.
   const partnerClubIds = new Set(
-    eventList
+    pastEvents
       .map((e: any) => (typeof e.vendor_id === 'object' ? e.vendor_id?._id : e.vendor_id))
       .filter(Boolean)
       .map(String)
   );
-  const associatedClubs = (Array.isArray(clubs) ? clubs : [])
+  const associatedClubsRaw = (Array.isArray(clubs) ? clubs : [])
     .filter((c: any) => c.vendor_type !== 'event_organizer')
     .filter((c: any) => partnerClubIds.has(String(c._id || c.id)));
+  const associatedClubs = Array.from(
+    new Map(associatedClubsRaw.map((c: any) => [(c.name || '').trim().toLowerCase(), c])).values()
+  );
 
   // Growth chart data — built from this organizer's own events (the
   // /event/get_all_event endpoint already scopes to the logged-in
