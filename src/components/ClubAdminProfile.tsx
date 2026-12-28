@@ -397,18 +397,27 @@ export default function ClubAdminProfile() {
                             <span className="text-lg font-black text-white">{event.attendees ?? event.rsvp_count ?? '—'}</span>
                           </div>
                         </div>
+                        {/* FIXED (Final Admin Update, Point 2H): both
+                            Growth and Rating were hardcoded fake values
+                            ("+12%", "4.9") on every single event,
+                            regardless of how that event was actually
+                            doing — there's no growth-tracking or rating
+                            system anywhere in this backend to compute
+                            real ones from, so shown honestly as "—"
+                            rather than invented, same pattern already
+                            used for Profile Views elsewhere on this page. */}
                         <div className="p-4 rounded-3xl bg-white/5 border border-white/5 flex flex-col items-center gap-2">
                           <Activity className="w-4 h-4 text-emerald-400" />
                           <div className="text-center">
                             <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest block">Growth</span>
-                            <span className="text-lg font-black text-white">+12%</span>
+                            <span className="text-lg font-black text-white">—</span>
                           </div>
                         </div>
                         <div className="p-4 rounded-3xl bg-white/5 border border-white/5 flex flex-col items-center gap-2">
                           <Star className="w-4 h-4 text-amber-400" />
                           <div className="text-center">
                             <span className="text-[8px] font-black text-muted-foreground uppercase tracking-widest block">Rating</span>
-                            <span className="text-lg font-black text-white">4.9</span>
+                            <span className="text-lg font-black text-white">—</span>
                           </div>
                         </div>
                       </div>
