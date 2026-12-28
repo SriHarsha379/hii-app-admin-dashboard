@@ -204,6 +204,40 @@ export default function AccountSettings() {
     },
   });
 
+  // FIXED (Final Admin Update, Point 2E): no way at all to change
+  // password from this page — same gap, same fix, as the Event
+  // Organizer side (PUT /admin/auth/change-password already existed).
+  const [passwordForm, setPasswordForm] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
+  const [passwordError, setPasswordError] = useState('');
+  const [passwordSaved, setPasswordSaved] = useState(false);
+  const changePasswordMutation = useMutation({
+    mutationFn: async ({ oldPassword, newPassword }: { oldPassword: string; newPassword: string }) => {
+      const res = await fetch(`${API_BASE}/auth/change-password`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oldPassword, newPassword }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) {
+        throw new Error(apiErrorMessage(json, 'Failed to change password'));
+      }
+      return json;
+    },
+  });
+  const handleChangePassword = async () => {
+    setPasswordError('');
+    if (passwordForm.newPassword.length < 6) { setPasswordError('New password must be at least 6 characters'); return; }
+    if (passwordForm.newPassword !== passwordForm.confirmPassword) { setPasswordError('Passwords do not match'); return; }
+    try {
+      await changePasswordMutation.mutateAsync({ oldPassword: passwordForm.oldPassword, newPassword: passwordForm.newPassword });
+      setPasswordForm({ oldPassword: '', newPassword: '', confirmPassword: '' });
+      setPasswordSaved(true);
+      setTimeout(() => setPasswordSaved(false), 3000);
+    } catch (err: any) {
+      setPasswordError(err.message || 'Failed to change password');
+    }
+  };
+
   // Check for changes in Box 1 (Venue Details)
   const hasBox1Changes =
     formData.venueName  !== initialFormData.venueName  ||
@@ -741,6 +775,56 @@ export default function AccountSettings() {
           </div>
         )}
       </AnimatePresence>
+
+      {/* Security: Change Password */}
+      <div className="glass-card p-10 rounded-[48px] relative overflow-hidden">
+        <div className="flex items-center gap-3 mb-8">
+          <ShieldCheck className="w-5 h-5 text-primary" />
+          <h2 className="text-2xl font-black text-white tracking-tight uppercase">Change Password</h2>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl">
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-white/40 uppercase tracking-widest pl-1">Current Password</label>
+            <input
+              type="password"
+              value={passwordForm.oldPassword}
+              onChange={(e) => setPasswordForm(prev => ({ ...prev, oldPassword: e.target.value }))}
+              className="w-full bg-[#09090B] border border-white/10 rounded-2xl px-5 py-4 text-white hover:border-white/20 focus:border-primary/50 focus:outline-none transition-all text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-white/40 uppercase tracking-widest pl-1">New Password</label>
+            <input
+              type="password"
+              value={passwordForm.newPassword}
+              onChange={(e) => setPasswordForm(prev => ({ ...prev, newPassword: e.target.value }))}
+              className="w-full bg-[#09090B] border border-white/10 rounded-2xl px-5 py-4 text-white hover:border-white/20 focus:border-primary/50 focus:outline-none transition-all text-sm"
+            />
+          </div>
+          <div className="space-y-2">
+            <label className="text-[10px] font-black text-white/40 uppercase tracking-widest pl-1">Confirm New Password</label>
+            <input
+              type="password"
+              value={passwordForm.confirmPassword}
+              onChange={(e) => setPasswordForm(prev => ({ ...prev, confirmPassword: e.target.value }))}
+              className="w-full bg-[#09090B] border border-white/10 rounded-2xl px-5 py-4 text-white hover:border-white/20 focus:border-primary/50 focus:outline-none transition-all text-sm"
+            />
+          </div>
+        </div>
+        {passwordError && (
+          <p className="text-red-400 text-xs font-bold mt-4">{passwordError}</p>
+        )}
+        {passwordSaved && (
+          <p className="text-emerald-400 text-xs font-bold mt-4">Password updated successfully.</p>
+        )}
+        <button
+          onClick={handleChangePassword}
+          disabled={!passwordForm.oldPassword || !passwordForm.newPassword || !passwordForm.confirmPassword || changePasswordMutation.isPending}
+          className="mt-6 px-8 py-4 rounded-2xl bg-primary text-white text-[10px] font-black uppercase tracking-[0.2em] hover:bg-primary/90 transition-all shadow-2xl shadow-primary/40 disabled:opacity-40"
+        >
+          {changePasswordMutation.isPending ? 'Updating...' : 'Update Password'}
+        </button>
+      </div>
     </div>
   );
 }
