@@ -112,7 +112,11 @@ export default function ClubAdminProfile() {
     return String(evVendorId) === String(vendorId) || e.venue_name === clubData?.name;
   });
 
-  const liveEvents = clubEvents.filter(e => e.status === 'LIVE' || e.status === 'ACTIVE');
+  // FIXED (Final Admin Update, Point 2G): matched against ACTIVE/LIVE
+  // status — status alone doesn't mean "Live" in any meaningful sense
+  // here (ACTIVE just means approved), and LIVE never actually occurs.
+  // "Live events" is really meant to show Featured events.
+  const liveEvents = clubEvents.filter(e => e.is_featured);
   const upcomingEvents = clubEvents.filter(e => {
     const now = new Date();
     const eventDate = new Date(e.date);
