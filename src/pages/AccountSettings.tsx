@@ -46,7 +46,8 @@ const EMPTY_FORM_DATA = {
   contactPerson: '',
   venueType: '',
   capacity: '',
-  description: ''
+  description: '',
+  managerContact: ''
 };
 
 export default function AccountSettings() {
@@ -91,6 +92,27 @@ export default function AccountSettings() {
 
   const myVendor = Array.isArray(clubs) ? clubs.find((item: any) => (item._id || item.id) === user?.vendorId || item.name === user?.organisation) : null;
 
+  // FIXED (Final Admin Update, Points 2C/2D): Manager Contact Number
+  // lived on the Venue document (ClubVenueMedia.tsx), under "Venue
+  // Media & Links" — moved here, under Display Details, next to
+  // Manager Name. Still saved to the same Venue field (contact_number),
+  // since other parts of the app may read it from there.
+  const { data: venues } = useQuery({
+    queryKey: ['venues-account-settings'],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/venue/get_all_venues`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const json = await res.json();
+      return json.data ?? [];
+    },
+    enabled: Boolean(token)
+  });
+  const myVenue = (Array.isArray(venues) ? venues : []).find((v: any) => {
+    const vid = typeof v.vendor_id === 'object' ? v.vendor_id?._id : v.vendor_id;
+    return String(vid) === String(myVendor?._id || myVendor?.id);
+  }) || null;
+
   useEffect(() => {
     const club = myVendor;
     if (!club) return;
@@ -109,6 +131,7 @@ export default function AccountSettings() {
       description: club.description || '',
       latitude:    club.latitude  != null ? String(club.latitude)  : '',
       longitude:   club.longitude != null ? String(club.longitude) : '',
+      managerContact: myVenue?.contact_number || '',
     };
     setInitialFormData(next);
     setFormData(next);
@@ -157,6 +180,30 @@ export default function AccountSettings() {
     },
   });
 
+  // FIXED (Final Admin Update, Points 2C/2D): see the venues query
+  // above — Manager Contact Number lives on the Venue, so it needs its
+  // own update call (ClubVenueMedia's own endpoint), not the Vendor one.
+  const updateVenueContactMutation = useMutation({
+    mutationFn: async (contact_number: string) => {
+      if (!myVenue?._id) throw new Error('No venue found for your account');
+      const body = new FormData();
+      body.append('contact_number', contact_number);
+      const res = await fetch(`${API_BASE}/venue/update_venue/${myVenue._id}`, {
+        method: 'PUT',
+        headers: { Authorization: `Bearer ${token}` },
+        body,
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || json?.success === false) {
+        throw new Error(apiErrorMessage(json, 'Failed to save manager contact'));
+      }
+      return json;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['venues-account-settings'] });
+    },
+  });
+
   // Check for changes in Box 1 (Venue Details)
   const hasBox1Changes =
     formData.venueName  !== initialFormData.venueName  ||
@@ -172,7 +219,8 @@ export default function AccountSettings() {
   const hasBox2Changes =
     formData.contactPerson !== initialFormData.contactPerson ||
     formData.capacity !== initialFormData.capacity ||
-    formData.description !== initialFormData.description;
+    formData.description !== initialFormData.description ||
+    formData.managerContact !== initialFormData.managerContact;
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const value = e.target.name === 'phone' ? digitsMax(e.target.value) : e.target.value;
@@ -212,7 +260,12 @@ export default function AccountSettings() {
         capacity: formData.capacity,
         description: formData.description,
       });
-      setInitialFormData((prev: any) => ({ ...prev, contactPerson: formData.contactPerson, capacity: formData.capacity, description: formData.description }));
+      // FIXED (Final Admin Update, Points 2C/2D): Manager Contact Number
+      // lives on the Venue, not the Vendor — separate save call.
+      if (formData.managerContact !== initialFormData.managerContact) {
+        await updateVenueContactMutation.mutateAsync(formData.managerContact);
+      }
+      setInitialFormData((prev: any) => ({ ...prev, contactPerson: formData.contactPerson, capacity: formData.capacity, description: formData.description, managerContact: formData.managerContact }));
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
     } catch (err: any) {
@@ -535,6 +588,17 @@ export default function AccountSettings() {
                     onChange={handleChange}
                     placeholder="Primary Contact"
                     icon={<User className="w-4 h-4" />}
+                  />
+                  {/* FIXED (Final Admin Update, Points 2C/2D): moved here
+                      from "Venue Media & Links" (ClubVenueMedia.tsx) — now
+                      sits next to Manager Name, under Display Details. */}
+                  <RefinedField
+                    label="Manager Contact Number"
+                    name="managerContact"
+                    value={formData.managerContact}
+                    onChange={(e: any) => setFormData(prev => ({ ...prev, managerContact: digitsMax(e.target.value) }))}
+                    placeholder="10-digit mobile"
+                    icon={<Phone className="w-4 h-4" />}
                   />
                   <RefinedField
                     label="Guest Capacity"

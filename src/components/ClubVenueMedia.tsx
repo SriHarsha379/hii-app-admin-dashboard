@@ -27,7 +27,6 @@ export default function ClubVenueMedia() {
   const [instagram, setInstagram] = useState('');
   const [facebook, setFacebook] = useState('');
   const [landline, setLandline] = useState('');
-  const [managerContact, setManagerContact] = useState('');
   const [error, setError] = useState('');
 
   const { data: vendors } = useQuery({
@@ -63,7 +62,6 @@ export default function ClubVenueMedia() {
     setInstagram(venue.instagram_link || '');
     setFacebook(venue.facebook_link || '');
     setLandline(venue.landline_number || '');
-    setManagerContact(venue.contact_number || '');
     setLocation({
       address: venue.address || '',
       latitude: venue.latitude != null ? String(venue.latitude) : '',
@@ -102,7 +100,6 @@ export default function ClubVenueMedia() {
       body.append('instagram_link', instagram.trim());
       body.append('facebook_link', facebook.trim());
       body.append('landline_number', landline.trim());
-      body.append('contact_number', managerContact.trim());
       const res = await fetch(`${API_BASE}/venue/update_venue/${venue._id}`, {
         method: 'PUT',
         headers: { Authorization: `Bearer ${token}` },
@@ -206,10 +203,6 @@ export default function ClubVenueMedia() {
               <div className="space-y-3">
                 <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 block">Club Landline</label>
                 <input value={landline} onChange={(e) => setLandline(e.target.value.replace(/\D/g, '').slice(0, 11))} placeholder="e.g. 08012345678" className="w-full bg-[#09090B] border border-white/5 rounded-[20px] px-6 py-4 text-sm text-white focus:outline-none focus:border-primary/50" />
-              </div>
-              <div className="space-y-3">
-                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1 block">Manager Contact Number</label>
-                <input value={managerContact} onChange={(e) => setManagerContact(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="10-digit mobile" className="w-full bg-[#09090B] border border-white/5 rounded-[20px] px-6 py-4 text-sm text-white focus:outline-none focus:border-primary/50" />
               </div>
             </div>
 
