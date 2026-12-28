@@ -109,7 +109,11 @@ export default function EventAdminProfile() {
   // empty for real events, regardless of how many an organiser had.
   const today = new Date().toISOString().slice(0, 10);
   const eventEndDate = (e: any) => e.end_date || e.date;
-  const liveEvents = eventList.filter(e => e.status === 'ACTIVE' && e.start_date <= today && eventEndDate(e) >= today);
+  // FIXED (Final Admin Update, Points 1B/1E): "Live" was defined as
+  // currently-ongoing-by-date, which duplicated Upcoming in practice
+  // (real events here are single-day/short) and wasn't what was
+  // actually wanted — "Live events are basically Featured events".
+  const liveEvents = eventList.filter(e => e.is_featured);
   // Was capped at .slice(0, 4) — but this is a dedicated full-page tab
   // (same as the LIVE and PAST tabs, neither of which have any cap), not a
   // small preview widget, so silently hiding anything past the 4th
@@ -266,7 +270,10 @@ export default function EventAdminProfile() {
                   numbers with the full breakdown the PDF asks for, backed
                   by the new /analytics/event-organizer-overview endpoint. */}
               <StatBlock label="Upcoming Events" value={String(overviewStats?.upcomingEvents ?? '—')} />
-              <StatBlock label="Active Events" value={String(overviewStats?.activeEvents ?? '—')} />
+              {/* FIXED (Point 1B): removed the separate Active Events
+                  stat — it always duplicated Upcoming in practice, and
+                  what was actually meant by "Active/Live" is Featured
+                  Events, already its own stat below. */}
               <StatBlock label="Past Events" value={String(overviewStats?.pastEvents ?? pastEvents.length)} />
               <StatBlock label="Cancelled Events" value={String(overviewStats?.cancelledEvents ?? '—')} />
               <StatBlock label="Featured Events" value={String(overviewStats?.featuredEvents ?? '—')} />
