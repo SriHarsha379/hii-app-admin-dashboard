@@ -73,6 +73,30 @@ export default function EventAdminProfile() {
     }
   });
 
+  // FIXED (Final Admin Update, Point 1H): get_all_vendors returns raw
+  // Vendor documents only — the real club photo lives on a separate
+  // Venue document (venue_image), same as ClubAdminProfile's own
+  // venueForClub lookup and Clubs.tsx's merge. business_image alone
+  // left Top Partner Clubs showing a dicebear placeholder for clubs
+  // that genuinely have a real uploaded photo, just not in that field.
+  const { data: venues } = useQuery({
+    queryKey: ['venues-event-admin'],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/venue/get_all_venues`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const json = await res.json();
+      return json.data ?? [];
+    }
+  });
+  const venueImageForClub = (clubId: string) => {
+    const match = (Array.isArray(venues) ? venues : []).find((v: any) => {
+      const vid = typeof v.vendor_id === 'object' ? v.vendor_id?._id : v.vendor_id;
+      return String(vid) === String(clubId);
+    });
+    return match?.venue_image || '';
+  };
+
   // The event organiser's own vendor record — needed here (moved earlier
   // than before) so the overview-stats query below can use its id. Same
   // lookup pattern as ClubAdminProfile — used to show real verification
@@ -548,7 +572,7 @@ export default function EventAdminProfile() {
                 <div className="relative">
                   <div className="w-28 h-28 rounded-[32px] overflow-hidden border-2 border-white/10 group-hover:border-primary/50 transition-all duration-500 shadow-2xl">
                     <img
-                      src={assetUrl(club.business_image) || `https://api.dicebear.com/7.x/initials/svg?seed=${club.name}`}
+                      src={assetUrl(venueImageForClub(club._id || club.id) || club.business_image) || `https://api.dicebear.com/7.x/initials/svg?seed=${club.name}`}
                       className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition-all duration-700"
                       alt=""
                     />
