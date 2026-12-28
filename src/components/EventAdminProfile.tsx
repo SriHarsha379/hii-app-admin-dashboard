@@ -451,7 +451,11 @@ export default function EventAdminProfile() {
                       className="group bg-white/[0.02] border border-white/5 rounded-[40px] p-6 hover:border-primary/30 transition-all cursor-pointer space-y-6"
                     >
                       <div className="aspect-[4/5] rounded-[32px] overflow-hidden border border-white/10 relative">
-                        <img src={event.poster_url || `https://picsum.photos/seed/${event.id}up/600/800`} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="" />
+                        {/* FIXED (Final Admin Update, Point 1F): poster_url
+                            holds a bare filename, not a full URL — rendered
+                            raw here instead of through assetUrl(), which
+                            every other real image in this file uses. */}
+                        <img src={assetUrl(event.poster_url) || `https://picsum.photos/seed/${event.id}up/600/800`} className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110" alt="" />
                         <div className="absolute top-4 right-4 px-4 py-2 rounded-2xl bg-black/60 backdrop-blur-md border border-white/10 text-[10px] font-black text-white uppercase tracking-widest">
                           {event.date ? new Date(event.date).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : 'TBD'}
                         </div>
@@ -633,8 +637,14 @@ export default function EventAdminProfile() {
                     {/* Left Column */}
                     <div className="space-y-8 text-left">
                       <div className="aspect-[16/10] rounded-[2rem] overflow-hidden border border-white/10 shadow-2xl">
+                        {/* FIXED (Final Admin Update, Points 1F/1G): same
+                            missing assetUrl() wrapping as the grid card
+                            above — this popup opens for a click from any
+                            tab (Live/Upcoming/Past), so it was broken for
+                            past events too ("Preview events for past
+                            events"), not just upcoming ones. */}
                         <img
-                          src={selectedEvent.poster_url || `https://picsum.photos/seed/${selectedEvent.id}/800/600`}
+                          src={assetUrl(selectedEvent.poster_url) || `https://picsum.photos/seed/${selectedEvent.id}/800/600`}
                           alt=""
                           className="w-full h-full object-cover"
                         />
