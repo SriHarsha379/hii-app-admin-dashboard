@@ -1494,7 +1494,12 @@ const approveEventMutation = useMutation({
                         <td className="px-6 py-4">
                           <div className="flex items-center gap-4">
                             <div><p className="text-[10px] text-muted-foreground uppercase font-bold">Rating</p><p className="text-xs font-bold text-white">—</p></div>
-                            <div><p className="text-[10px] text-muted-foreground uppercase font-bold">Followers</p><p className="text-xs font-bold text-white">—</p></div>
+                            {/* FIXED (Final Admin Update, Module 4, Point E): was
+                                hardcoded to "—" with no lookup at all, so real follower
+                                counts (e.g. Club Kitty Ko's 3) never showed here. Reads
+                                from the resolved venue first (where follower_count is
+                                tracked), falling back to the raw club record. */}
+                            <div><p className="text-[10px] text-muted-foreground uppercase font-bold">Followers</p><p className="text-xs font-bold text-white">{venue?.follower_count ?? club.follower_count ?? club.followers ?? '—'}</p></div>
                           </div>
                         </td>
                         {/* Verification */}
