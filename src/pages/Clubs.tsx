@@ -369,6 +369,10 @@ export default function Clubs() {
   const [sortField, setSortField] = useState('name');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc');
   const [selectedClub, setSelectedClub] = useState<any>(null);
+  // FIXED (Final Admin Update, Module 3, Points F/G/H): single flag used
+  // throughout this modal to branch Event Organization editing away from
+  // the Club/Venue-only UI and save logic.
+  const isOrgEdit = selectedClub?.vendor_type === 'event_organizer';
   const [isCreatingClub, setIsCreatingClub] = useState(false);
   const [isFeaturingClub, setIsFeaturingClub] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
@@ -480,16 +484,35 @@ export default function Clubs() {
   };
 
   const openEditVenue = (club: any) => {
+    // FIXED (Final Admin Update, Module 3, Points F/G/H/D/E/K): this
+    // whole modal was built entirely around Venue data and saves via
+    // /venue/update_venue — but an Event Organizer (vendor_type
+    // 'event_organizer') has no Venue document at all, only a Vendor
+    // record. Editing one here was reading/writing the wrong shape
+    // (city_id, category_ids, venue_image are Venue/Event fields; an
+    // organizer's real data lives in city, company_type, business_image
+    // on its own Vendor record), which is the real reason the poster
+    // never updated, the city/category never populated, and changes
+    // never reflected anywhere. Confirmed directly: Vendor documents
+    // have no city_id or category_ids fields at all.
+    const isOrg = club.vendor_type === 'event_organizer';
     setVenueFormData({
-      name: club.name || '', type: Array.isArray(club.category_ids) ? club.category_ids.map((c: any) => c?._id || c) : [],
+      name: club.name || '',
+      type: isOrg ? [] : (Array.isArray(club.category_ids) ? club.category_ids.map((c: any) => c?._id || c) : []),
+      company_type: club.company_type || '',
       email: club.email || club.contact_email || '', capacity: club.capacity || '', contactName: club.contactName || club.contact_person || '',
       phone: club.phone || club.phone_number || club.contact_number || '',
       landline: club.landline || club.landline_number || '', description: club.about || club.description || '',
-      city: typeof club.city_id === 'object' ? club.city_id?._id || '' : club.city_id || '',
+      city: isOrg
+        ? (typeof club.city === 'object' ? club.city?._id || '' : club.city || '')
+        : (typeof club.city_id === 'object' ? club.city_id?._id || '' : club.city_id || ''),
       address: club.address || '',
+      website: club.website || '',
       vendor_id: typeof club.vendor_id === 'object' ? club.vendor_id?._id || '' : club.vendor_id || '',
       landscape_urls: Array.isArray(club.gallery_images) ? club.gallery_images : [''],
-      portrait_url: club.venue_image ? assetUrl(club.venue_image) : (club.portrait_url || ''),
+      portrait_url: isOrg
+        ? (club.business_image ? assetUrl(club.business_image) : '')
+        : (club.venue_image ? assetUrl(club.venue_image) : (club.portrait_url || '')),
       table_reservation_fee: club.table_reservation_fee != null ? String(club.table_reservation_fee) : '',
       bill_discount_percentage: club.bill_discount_percentage != null ? String(club.bill_discount_percentage) : '',
       tax_percentage: club.tax_percentage != null ? String(club.tax_percentage) : '',
@@ -566,6 +589,40 @@ export default function Clubs() {
   const handleSubmitVenue = async () => {
     try {
       setIsSubmitting(true);
+      // FIXED (Final Admin Update, Module 3): an Event Organizer has no
+      // Venue document — editing one here needs to hit the Vendor
+      // endpoint with vendor-shaped fields instead, not try to squeeze
+      // organization data into the venue schema (which has no
+      // company_type, no city field under that name, and whose
+      // update_venue endpoint would be acting on a venue_id this vendor
+      // doesn't actually have).
+      const isOrg = selectedClub?.vendor_type === 'event_organizer';
+      if (isOrg) {
+        if (!venueFormData.name) throw new Error('Enter an organization name');
+        if (!venueFormData.phone) throw new Error('Contact number is required');
+        if (!/^\d{10}$/.test(venueFormData.phone)) throw new Error('Enter a valid 10-digit phone number');
+        const body = new FormData();
+        body.append('name', venueFormData.name);
+        if (venueFormData.company_type) body.append('company_type', venueFormData.company_type);
+        if (venueFormData.email) body.append('email', venueFormData.email);
+        body.append('phone_number', venueFormData.phone);
+        if (venueFormData.city) body.append('city', venueFormData.city);
+        if (venueFormData.address) body.append('address', venueFormData.address);
+        if (venueFormData.website) body.append('website', venueFormData.website);
+        body.append('description', venueFormData.description || '');
+        if (venuePortraitFile) body.append('business_image', venuePortraitFile);
+        const res = await fetch(`${API_BASE}/vendor/update_vendor/${selectedClub._id}`, {
+          method: 'PUT',
+          headers: { Authorization: `Bearer ${token}` },
+          body,
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok || json?.success === false) throw new Error(apiErrorMessage(json, 'Failed to save organization'));
+        queryClient.invalidateQueries({ queryKey: ['clubs'] });
+        setIsCreatingClub(false); resetVenueForm();
+        return;
+      }
+
       const activeDays = workingHours.filter(h => h.active);
       if (activeDays.length === 0) throw new Error('Select at least one open day');
       const [start_time, end_time] = activeDays[0].time.split(' - ').map((s: string) => s.trim());
@@ -1732,9 +1789,9 @@ const approveEventMutation = useMutation({
                   </div>
                   <div>
                     <h3 className="text-sm font-black text-white uppercase tracking-widest">
-                      {selectedClub ? 'Edit Club' : 'Add New Club'}
+                      {selectedClub ? (isOrgEdit ? 'Edit Organization' : 'Edit Club') : 'Add New Club'}
                     </h3>
-                    <p className="text-[10px] text-white/30 font-medium mt-0.5">Step {venueStep} of 3</p>
+                    <p className="text-[10px] text-white/30 font-medium mt-0.5">Step {venueStep} of {isOrgEdit ? 2 : 3}</p>
                   </div>
                 </div>
                 <button onClick={() => { setIsCreatingClub(false); resetVenueForm(); }} className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all border border-white/5"><X className="w-5 h-5" /></button>
@@ -1743,7 +1800,7 @@ const approveEventMutation = useMutation({
                 <div className="mb-10">
                   {/* Step labels */}
                   <div className="flex items-center justify-between mb-3 px-1">
-                    {['Details', 'Visuals', 'Logistics'].map((label, i) => {
+                    {(isOrgEdit ? ['Details', 'Visuals'] : ['Details', 'Visuals', 'Logistics']).map((label, i) => {
                       const step = i + 1;
                       return (
                         <span key={label} className={`text-[10px] font-black uppercase tracking-widest transition-colors ${venueStep >= step ? 'text-primary' : 'text-white/20'}`}>
@@ -1756,12 +1813,12 @@ const approveEventMutation = useMutation({
                   <div className="relative h-1.5 bg-white/[0.05] rounded-full overflow-hidden">
                     <div
                       className="absolute left-0 top-0 h-full bg-gradient-to-r from-primary to-purple-500 rounded-full transition-all duration-500 shadow-[0_0_12px_rgba(255,45,154,0.4)]"
-                      style={{ width: `${((venueStep - 1) / 2) * 100}%` }}
+                      style={{ width: `${((venueStep - 1) / (isOrgEdit ? 1 : 2)) * 100}%` }}
                     />
                   </div>
                   {/* Step dots */}
                   <div className="flex items-center justify-between mt-3 px-0">
-                    {[1, 2, 3].map(step => (
+                    {(isOrgEdit ? [1, 2] : [1, 2, 3]).map(step => (
                       <div key={step} className="flex flex-col items-center gap-1.5">
                         <div className={`w-7 h-7 rounded-xl flex items-center justify-center text-[10px] font-black border transition-all duration-300 ${
                           venueStep > step
@@ -1785,26 +1842,55 @@ const approveEventMutation = useMutation({
                             <div className="col-span-1 md:col-span-2">
                               <RefinedField label="Club Name" name="name" value={venueFormData.name} onChange={(e: any) => setVenueFormData({ ...venueFormData, name: e.target.value })} placeholder="e.g. The Quantum Vault" icon={<Building2 className="w-4 h-4" />} />
                             </div>
-                            <div className="space-y-4 group/field">
-                              <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Category</label>
-                              <MultiSelectDropdown options={venueTypes?.slice().sort((a: any, b: any) => (a.category_name || '').localeCompare(b.category_name || '')).map((t: any) => ({ label: t.category_name, value: t._id })) || []} value={Array.isArray(venueFormData.type) ? venueFormData.type : (venueFormData.type ? [venueFormData.type] : [])} onChange={(v: any) => setVenueFormData({ ...venueFormData, type: v })} placeholder="Select categories" />
-                            </div>
+                            {/* FIXED (Final Admin Update, Module 3, Point F):
+                                Category doesn't apply to an Event
+                                Organization — Company Type instead, a
+                                fixed set (not fetched like venue
+                                categories). PS: Club Admin's own editing
+                                is untouched — this is the Normal/Super
+                                Admin management modal only. */}
+                            {isOrgEdit ? (
+                              <div className="space-y-4 group/field">
+                                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Company Type</label>
+                                <SingleSelectDropdown
+                                  value={venueFormData.company_type}
+                                  onChange={(v: any) => setVenueFormData({ ...venueFormData, company_type: v })}
+                                  options={['Artist Management', 'Event Management', 'Entertainment', 'Workshop'].map(label => ({ label, value: label }))}
+                                  placeholder="Select company type"
+                                />
+                              </div>
+                            ) : (
+                              <div className="space-y-4 group/field">
+                                <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">Category</label>
+                                <MultiSelectDropdown options={venueTypes?.slice().sort((a: any, b: any) => (a.category_name || '').localeCompare(b.category_name || '')).map((t: any) => ({ label: t.category_name, value: t._id })) || []} value={Array.isArray(venueFormData.type) ? venueFormData.type : (venueFormData.type ? [venueFormData.type] : [])} onChange={(v: any) => setVenueFormData({ ...venueFormData, type: v })} placeholder="Select categories" />
+                              </div>
+                            )}
                             <RefinedField label="Contact Email" name="email" type="email" value={venueFormData.email} onChange={(e: any) => setVenueFormData({ ...venueFormData, email: e.target.value })} placeholder="ops@venue.com" icon={<Mail className="w-4 h-4" />} />
-                            <RefinedField label="Capacity" name="capacity" type="number" value={venueFormData.capacity} onChange={(e: any) => setVenueFormData({ ...venueFormData, capacity: e.target.value })} placeholder="3500" icon={<Users className="w-4 h-4" />} />
+                            {/* FIXED (Point H): Capacity removed for Event
+                                Organizations — doesn't apply to them. */}
+                            {!isOrgEdit && (
+                              <RefinedField label="Capacity" name="capacity" type="number" value={venueFormData.capacity} onChange={(e: any) => setVenueFormData({ ...venueFormData, capacity: e.target.value })} placeholder="3500" icon={<Users className="w-4 h-4" />} />
+                            )}
                             <RefinedField label="Contact Number *" name="phone" value={venueFormData.phone} onChange={(e: any) => setVenueFormData({ ...venueFormData, phone: e.target.value.replace(/\D/g, '').slice(0, 10) })} placeholder="10-digit mobile number" icon={<Phone className="w-4 h-4" />} />
                             <RefinedField label="Landline Number" name="landline" value={venueFormData.landline} onChange={(e: any) => setVenueFormData({ ...venueFormData, landline: e.target.value.replace(/\D/g, '').slice(0, 11) })} placeholder="e.g. 02212345678" icon={<Phone className="w-4 h-4" />} hint="Optional" />
                           </div>
                         </FormSection>
-                        <FormSection title="Reservation Options" icon={<Ticket className="w-4 h-4" />}>
-                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
-                            <RefinedField label="Cover Charge (₹)" name="table_reservation_fee" type="number" value={venueFormData.table_reservation_fee} onChange={(e: any) => setVenueFormData({ ...venueFormData, table_reservation_fee: e.target.value })} placeholder="0" icon={<Wallet className="w-4 h-4" />} />
-                            <RefinedField label="Bill Discount (%)" name="bill_discount_percentage" type="number" value={venueFormData.bill_discount_percentage} onChange={(e: any) => { const v = e.target.value === '' ? '' : String(Math.max(0, Math.min(100, Number(e.target.value)))); setVenueFormData({ ...venueFormData, bill_discount_percentage: v }); }} placeholder="0" icon={<TrendingDown className="w-4 h-4" />} />
-                            <RefinedField label="Tax (%)" name="tax_percentage" type="number" value={venueFormData.tax_percentage} onChange={(e: any) => setVenueFormData({ ...venueFormData, tax_percentage: e.target.value })} placeholder="0" icon={<BarChart3 className="w-4 h-4" />} />
-                          </div>
-                        </FormSection>
-                        <FormSection title="Club Description" icon={<FileText className="w-4 h-4" />}>
+                        {/* FIXED (Final Admin Update, Module 3): Reservation
+                            Options (Cover Charge/Bill Discount/Tax) is a
+                            venue-only concept, doesn't apply to an Event
+                            Organization. */}
+                        {!isOrgEdit && (
+                          <FormSection title="Reservation Options" icon={<Ticket className="w-4 h-4" />}>
+                            <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                              <RefinedField label="Cover Charge (₹)" name="table_reservation_fee" type="number" value={venueFormData.table_reservation_fee} onChange={(e: any) => setVenueFormData({ ...venueFormData, table_reservation_fee: e.target.value })} placeholder="0" icon={<Wallet className="w-4 h-4" />} />
+                              <RefinedField label="Bill Discount (%)" name="bill_discount_percentage" type="number" value={venueFormData.bill_discount_percentage} onChange={(e: any) => { const v = e.target.value === '' ? '' : String(Math.max(0, Math.min(100, Number(e.target.value)))); setVenueFormData({ ...venueFormData, bill_discount_percentage: v }); }} placeholder="0" icon={<TrendingDown className="w-4 h-4" />} />
+                              <RefinedField label="Tax (%)" name="tax_percentage" type="number" value={venueFormData.tax_percentage} onChange={(e: any) => setVenueFormData({ ...venueFormData, tax_percentage: e.target.value })} placeholder="0" icon={<BarChart3 className="w-4 h-4" />} />
+                            </div>
+                          </FormSection>
+                        )}
+                        <FormSection title={isOrgEdit ? 'Description' : 'Club Description'} icon={<FileText className="w-4 h-4" />}>
                           <div className="space-y-4 group/field">
-                            <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">About Club</label>
+                            <label className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em] ml-1">{isOrgEdit ? 'About the Organization' : 'About Club'}</label>
                             <textarea rows={4} value={venueFormData.description} onChange={e => setVenueFormData({ ...venueFormData, description: e.target.value })} placeholder="Describe the aesthetic and soundscape..." className="w-full bg-[#09090B] border border-white/5 rounded-[32px] px-8 py-6 text-sm text-white focus:outline-none focus:border-primary/50 transition-all hover:border-white/10 resize-none font-medium placeholder:text-white/10" />
                           </div>
                         </FormSection>
@@ -1881,57 +1967,62 @@ const approveEventMutation = useMutation({
                         </div>
 
                         {/* ── Cover / Gallery Images ── */}
-                        <div className="rounded-2xl border border-white/[0.06] bg-white/[0.015] overflow-hidden">
-                          <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.04]">
-                            <div className="flex items-center gap-3">
-                              <div className="w-7 h-7 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
-                                <Layers className="w-3.5 h-3.5" />
-                              </div>
-                              <div>
-                                <h4 className="text-[11px] font-black text-white/70 uppercase tracking-[0.25em]">Cover Gallery</h4>
-                                <p className="text-[9px] text-white/30 mt-0.5">Landscape images shown in the venue gallery</p>
-                              </div>
-                            </div>
-                            <button type="button" onClick={addVenueLandscapeSlot}
-                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all shrink-0">
-                              <Plus className="w-3.5 h-3.5" /> Add
-                            </button>
-                          </div>
-                          <div className="p-5">
-                            <div className="grid grid-cols-2 gap-3">
-                              {venueLandscapePreviews.map((preview, index) => (
-                                <label key={index} className="group relative aspect-video rounded-xl bg-[#0c0c10] border border-white/[0.06] border-dashed overflow-hidden hover:border-primary/40 cursor-pointer transition-all block">
-                                  <input type="file" accept="image/*" className="hidden" onChange={e => handleVenueLandscapeChange(e, index)} />
-                                  {preview ? (
-                                    <>
-                                      <img src={preview} alt="" className="w-full h-full object-cover" />
-                                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center gap-2">
-                                        <span className="text-[10px] font-black text-white uppercase tracking-widest">Change</span>
-                                      </div>
-                                    </>
-                                  ) : (
-                                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-white/15 group-hover:text-primary/60 transition-colors">
-                                      <Upload className="w-6 h-6" />
-                                      <span className="text-[9px] font-black uppercase tracking-widest">Image {index + 1}</span>
-                                    </div>
-                                  )}
-                                  {/* Remove button */}
-                                  <button type="button"
-                                    onClick={e => { e.preventDefault(); e.stopPropagation(); removeVenueLandscapeSlot(index); }}
-                                    className="absolute top-2 right-2 w-6 h-6 rounded-lg bg-black/70 border border-white/10 flex items-center justify-center text-white/50 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all">
-                                    <X className="w-3 h-3" />
-                                  </button>
-                                </label>
-                              ))}
-                              {/* Empty add slot hint */}
-                              {venueLandscapePreviews.length === 0 && (
-                                <div className="col-span-2 py-8 text-center text-[10px] text-white/20 font-bold uppercase tracking-widest">
-                                  No images added yet — click Add above
+                        {/* FIXED (Final Admin Update, Module 3, Point G):
+                            Cover Gallery doesn't apply to an Event
+                            Organization — disabled entirely when editing one. */}
+                        {!isOrgEdit && (
+                          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.015] overflow-hidden">
+                            <div className="flex items-center justify-between gap-3 px-5 py-4 border-b border-white/[0.04]">
+                              <div className="flex items-center gap-3">
+                                <div className="w-7 h-7 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400 shrink-0">
+                                  <Layers className="w-3.5 h-3.5" />
                                 </div>
-                              )}
+                                <div>
+                                  <h4 className="text-[11px] font-black text-white/70 uppercase tracking-[0.25em]">Cover Gallery</h4>
+                                  <p className="text-[9px] text-white/30 mt-0.5">Landscape images shown in the venue gallery</p>
+                                </div>
+                              </div>
+                              <button type="button" onClick={addVenueLandscapeSlot}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 text-primary text-[10px] font-black uppercase tracking-widest hover:bg-primary hover:text-white transition-all shrink-0">
+                                <Plus className="w-3.5 h-3.5" /> Add
+                              </button>
+                            </div>
+                            <div className="p-5">
+                              <div className="grid grid-cols-2 gap-3">
+                                {venueLandscapePreviews.map((preview, index) => (
+                                  <label key={index} className="group relative aspect-video rounded-xl bg-[#0c0c10] border border-white/[0.06] border-dashed overflow-hidden hover:border-primary/40 cursor-pointer transition-all block">
+                                    <input type="file" accept="image/*" className="hidden" onChange={e => handleVenueLandscapeChange(e, index)} />
+                                    {preview ? (
+                                      <>
+                                        <img src={preview} alt="" className="w-full h-full object-cover" />
+                                        <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-all flex items-center justify-center gap-2">
+                                          <span className="text-[10px] font-black text-white uppercase tracking-widest">Change</span>
+                                        </div>
+                                      </>
+                                    ) : (
+                                      <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-white/15 group-hover:text-primary/60 transition-colors">
+                                        <Upload className="w-6 h-6" />
+                                        <span className="text-[9px] font-black uppercase tracking-widest">Image {index + 1}</span>
+                                      </div>
+                                    )}
+                                    {/* Remove button */}
+                                    <button type="button"
+                                      onClick={e => { e.preventDefault(); e.stopPropagation(); removeVenueLandscapeSlot(index); }}
+                                      className="absolute top-2 right-2 w-6 h-6 rounded-lg bg-black/70 border border-white/10 flex items-center justify-center text-white/50 hover:text-red-400 opacity-0 group-hover:opacity-100 transition-all">
+                                      <X className="w-3 h-3" />
+                                    </button>
+                                  </label>
+                                ))}
+                                {/* Empty add slot hint */}
+                                {venueLandscapePreviews.length === 0 && (
+                                  <div className="col-span-2 py-8 text-center text-[10px] text-white/20 font-bold uppercase tracking-widest">
+                                    No images added yet — click Add above
+                                  </div>
+                                )}
+                              </div>
                             </div>
                           </div>
-                        </div>
+                        )}
 
                       </motion.div>
                     )}
@@ -2097,8 +2188,20 @@ const approveEventMutation = useMutation({
                 <div>{venueStep > 1 && <button onClick={() => setVenueStep(v => v - 1)} className="px-10 py-5 rounded-[24px] bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-[0.2em] text-white/60 hover:text-white hover:bg-white/10 transition-all flex items-center gap-4 active:scale-95"><ChevronLeft className="w-4 h-4" /> Back</button>}</div>
                 <div className="flex items-center gap-4">
                   <button onClick={() => { setIsCreatingClub(false); resetVenueForm(); }} className="px-8 py-5 rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] text-white/40 hover:text-white transition-all">Cancel</button>
-                  {venueStep < 3 ? (
-                    <button onClick={() => { if (venueStep === 1) { if (!venueFormData.name) { alert('Enter a club name'); return; } if (!venueFormData.type?.length) { alert('Select a category'); return; } if (!venueFormData.phone) { alert('Contact number is required'); return; } if (!/^\d{10}$/.test(venueFormData.phone)) { alert('Enter a valid 10-digit phone number'); return; } } if (venueStep === 2 && !venueFormData.city) { alert('Select a city'); return; } setVenueStep(v => v + 1); }} className="px-14 py-5 rounded-[24px] bg-white text-black text-[11px] font-black uppercase tracking-[0.2em] shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-4 group">Next Step <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></button>
+                  {venueStep < (isOrgEdit ? 2 : 3) ? (
+                    <button onClick={() => {
+                      if (venueStep === 1) {
+                        if (!venueFormData.name) { alert(isOrgEdit ? 'Enter an organization name' : 'Enter a club name'); return; }
+                        // FIXED (Point F): Category doesn't apply to an
+                        // Event Organization — Company Type instead
+                        // (optional here, not required to advance).
+                        if (!isOrgEdit && !venueFormData.type?.length) { alert('Select a category'); return; }
+                        if (!venueFormData.phone) { alert('Contact number is required'); return; }
+                        if (!/^\d{10}$/.test(venueFormData.phone)) { alert('Enter a valid 10-digit phone number'); return; }
+                      }
+                      if (venueStep === 2 && !isOrgEdit && !venueFormData.city) { alert('Select a city'); return; }
+                      setVenueStep(v => v + 1);
+                    }} className="px-14 py-5 rounded-[24px] bg-white text-black text-[11px] font-black uppercase tracking-[0.2em] shadow-xl hover:scale-105 active:scale-95 transition-all flex items-center gap-4 group">Next Step <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" /></button>
                   ) : (
                     <button disabled={isSubmitting} onClick={handleSubmitVenue} className="px-16 py-5 rounded-[24px] bg-gradient-to-br from-primary to-purple-600 text-white text-[11px] font-black uppercase tracking-[0.2em] shadow-[0_10px_40px_rgba(255,45,154,0.3)] hover:scale-105 active:scale-95 transition-all disabled:opacity-60 disabled:cursor-not-allowed flex items-center gap-3">
                       {isSubmitting ? <><Loader2 className="w-4 h-4 animate-spin" /> Saving...</> : selectedClub ? 'Save Changes' : 'Add Club'}
