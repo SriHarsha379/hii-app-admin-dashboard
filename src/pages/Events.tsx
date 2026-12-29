@@ -778,9 +778,16 @@ export default function Events() {
   // alongside Pending Events where it's actually meant to be reviewed
   // first. Approved/rejected events still flow through normally once
   // their status changes away from PENDING.
+  // FURTHER FIXED: that exclusion applied unconditionally, so an Event
+  // Organizer couldn't see their own just-submitted event anywhere at
+  // all until a Super Admin approved it — which looked exactly like the
+  // submission had silently failed. An Event Admin still needs to see
+  // their own pending submissions (with a Pending badge); only
+  // SUPER_ADMIN/CLUB_ADMIN route PENDING through the separate Pending
+  // Events queue instead.
   const eventList        = Array.isArray(events)
     ? events
-        .filter((e: any) => e.status !== 'PENDING')
+        .filter((e: any) => isEventAdmin || e.status !== 'PENDING')
         .map((e: any) => ({ ...e, title: e.title || e.venue_name || e.event_name || 'Untitled', genre: parseGenre(e.genre) }))
     : [];
 
