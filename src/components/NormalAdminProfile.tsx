@@ -81,6 +81,18 @@ export default function NormalAdminProfile() {
     },
   });
 
+  // FIXED (Final Admin Update, Module 3, Point B): Featured Clubs count
+  // needs real Venue data — Vendor records (what the combined 'clubs'
+  // list above mostly consists of) have no is_featured field at all.
+  const { data: venues } = useQuery({
+    queryKey: ['venues', 'overview'],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/venue/get_all_venues`, { headers: { Authorization: `Bearer ${token}` } });
+      const json = await res.json();
+      return json.data ?? [];
+    },
+  });
+
   const { data: polls } = useQuery({
     queryKey: ['polls'],
     queryFn: async () => {
@@ -101,7 +113,10 @@ export default function NormalAdminProfile() {
 
   // ── Derived values (all from real data, no hardcoding) ─────────────────────
   const eventList   = Array.isArray(events)   ? events   : [];
-  const clubList    = Array.isArray(clubs)    ? clubs    : [];
+  // FIXED (Final Admin Update, Module 3, Point A): "Total Clubs" counted
+  // every Vendor record (plus orphan venues), including Event Organizer
+  // accounts — which aren't clubs at all, inflating the number.
+  const clubList    = (Array.isArray(clubs) ? clubs : []).filter((c: any) => c.vendor_type !== 'event_organizer');
   const pollList    = Array.isArray(polls)    ? polls    : [];
   const contestList = Array.isArray(contests) ? contests : [];
 
@@ -126,6 +141,11 @@ export default function NormalAdminProfile() {
   const totalEvents    = eventList.length;
   const activeContests = contestList.filter((c: any) => c.status === 'ACTIVE').length;
   const totalPolls     = pollList.length;
+  // FIXED (Final Admin Update, Module 3, Point B): added Featured Clubs
+  // & Featured Events to the Admin Dashboard, per real is_featured data.
+  const venueList        = Array.isArray(venues) ? venues : [];
+  const featuredClubs    = venueList.filter((v: any) => v.is_featured).length;
+  const featuredEventsCt = eventList.filter((e: any) => e.is_featured).length;
   // FIXED: the Event schema has no 'date' field at all — the real field
   // is start_date (ISO YYYY-MM-DD string). Every event's e.date was
   // undefined, so this filter always returned false, and "Upcoming
@@ -235,6 +255,14 @@ export default function NormalAdminProfile() {
               <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 flex flex-col items-center min-w-[80px]">
                 <span className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter">Total Clubs</span>
                 <span className="text-xl font-bold text-white">{clubList.length}</span>
+              </div>
+              <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 flex flex-col items-center min-w-[80px]">
+                <span className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter">Featured Clubs</span>
+                <span className="text-xl font-bold text-white">{featuredClubs}</span>
+              </div>
+              <div className="px-4 py-2 rounded-xl bg-white/5 border border-white/10 flex flex-col items-center min-w-[80px]">
+                <span className="text-[10px] font-black text-muted-foreground uppercase tracking-tighter">Featured Events</span>
+                <span className="text-xl font-bold text-white">{featuredEventsCt}</span>
               </div>
             </div>
           </div>
