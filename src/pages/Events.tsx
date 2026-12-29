@@ -79,6 +79,10 @@ const statusColors: any = {
   CANCELLED: 'bg-red-500/10 text-red-400 border-red-500/20',
   UPCOMING:  'bg-blue-500/10 text-blue-400 border-blue-500/20',
   LIVE:      'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+  // FIXED: no PENDING entry at all meant it silently fell back to the
+  // same green used for ACTIVE, making an unapproved event look
+  // indistinguishable from a live one.
+  PENDING:   'bg-amber-500/10 text-amber-400 border-amber-500/20',
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -610,8 +614,8 @@ export default function Events() {
       // redirecting first, before any of that, means they go straight to
       // a correct /clubs — no flash, no stale mixed list, ever.
       if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
-      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
-      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'], refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
       setIsCreatingEvent(false); setEventFormData(blankForm); setCreationStep(1);
       success(isEditingEvent ? 'Event updated' : 'Event created', 'Changes saved successfully');
       setPosterFile(null); setLandscapeFile(null); setGalleryFiles([null, null, null, null]);
@@ -635,12 +639,12 @@ export default function Events() {
       return json;
     },
     onSuccess: (json: any) => {
-      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'], refetchType: 'all' });
       // FIXED: same reordering as createEventMutation — redirect first,
       // before anything else, so a Club Admin never sees a flash of the
       // unfiltered /events list before landing on a correct /clubs.
       if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
-      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
       setIsCreatingEvent(false); setIsEditingEvent(false);
       // ✅ Point 7 fix — update selectedEvent with fresh data so preview shows new images
       if (json?.data) setSelectedEvent(json.data);
@@ -664,13 +668,13 @@ export default function Events() {
       return json;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'], refetchType: 'all' });
       // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
       // day) reads from a separate query key, 'events-admin' — creating
       // or editing an event here never told that cache anything changed,
       // so after publishing, Clubs.tsx kept showing stale data (mixed
       // past/active events) until a full page reload refetched it fresh.
-      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
       setCancelTarget(null);
       setCancelReason('');
     },
@@ -686,13 +690,13 @@ export default function Events() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'], refetchType: 'all' });
       // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
       // day) reads from a separate query key, 'events-admin' — creating
       // or editing an event here never told that cache anything changed,
       // so after publishing, Clubs.tsx kept showing stale data (mixed
       // past/active events) until a full page reload refetched it fresh.
-      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
+      queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
       setDeleteTarget(null);
     },
   });
@@ -713,14 +717,14 @@ export default function Events() {
       return json;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'], refetchType: 'all' });
       // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
       // day) reads from a separate query key, 'events-admin' — creating
       // or editing an event here never told that cache anything changed,
       // so after publishing, Clubs.tsx kept showing stale data (mixed
       // past/active events) until a full page reload refetched it fresh.
-      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
-      queryClient.invalidateQueries({ queryKey: ['featured-events'] });
+      queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: ['featured-events'], refetchType: 'all' });
     },
   });
 
@@ -734,14 +738,14 @@ export default function Events() {
       return res.json();
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'] });
+      queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'], refetchType: 'all' });
       // FIXED: Clubs.tsx (the actual page Club/Event Admins use day-to-
       // day) reads from a separate query key, 'events-admin' — creating
       // or editing an event here never told that cache anything changed,
       // so after publishing, Clubs.tsx kept showing stale data (mixed
       // past/active events) until a full page reload refetched it fresh.
-      queryClient.invalidateQueries({ queryKey: ['events-admin'] });
-      queryClient.invalidateQueries({ queryKey: ['featured-events'] });
+      queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
+      queryClient.invalidateQueries({ queryKey: ['featured-events'], refetchType: 'all' });
     },
   });
 
