@@ -129,7 +129,10 @@ export default function AdsBroadcast() {
     videoUrl: '',
     linkUrl: '',
     videoWidth: '',
-    videoHeight: ''
+    videoHeight: '',
+    // Final Admin Update, Module 4, Point D: how long this ad stays on
+    // screen per view (distinct from the campaign's start/end date).
+    displayDurationSeconds: '5',
   });
   const [adImageFile, setAdImageFile] = useState<File | null>(null);
   const [adVideoFile, setAdVideoFile] = useState<File | null>(null);
@@ -194,7 +197,7 @@ export default function AdsBroadcast() {
     setIsCreatingAd(false);
     setEditingAdId(null);
     setAdStep(1);
-    setAdFormData({ name: '', city: 'all', audience: 'all', startDate: '', endDate: '', untilPaused: false, imageUrl: '', videoUrl: '', linkUrl: '', videoWidth: '', videoHeight: '' });
+    setAdFormData({ name: '', city: 'all', targetCity: 'ALL', audience: 'all', startDate: '', endDate: '', untilPaused: false, imageUrl: '', videoUrl: '', linkUrl: '', videoWidth: '', videoHeight: '', displayDurationSeconds: '5' });
     setAdImageFile(null);
     setAdVideoFile(null);
     setAdSubmitError('');
@@ -229,6 +232,7 @@ export default function AdsBroadcast() {
       body.append('expiry_date', expiryDate);
       if (adFormData.linkUrl) body.append('link_url', adFormData.linkUrl);
       body.append('target_city', adFormData.targetCity || 'ALL');
+      body.append('display_duration_seconds', adFormData.displayDurationSeconds || '5');
 
       const res = await fetch(`${API_BASE}/ads/create`, {
         method: 'POST',
@@ -283,6 +287,7 @@ export default function AdsBroadcast() {
       body.append('start_date', adFormData.startDate || '');
       body.append('link_url', adFormData.linkUrl || '');
       body.append('target_city', adFormData.targetCity || 'ALL');
+      body.append('display_duration_seconds', adFormData.displayDurationSeconds || '5');
 
       const res = await fetch(`${API_BASE}/ads/update/${editingAdId}`, {
         method: 'POST',
@@ -329,6 +334,7 @@ export default function AdsBroadcast() {
       linkUrl: ad.link_url || '',
       videoWidth: ad.video_width ? String(ad.video_width) : '',
       videoHeight: ad.video_height ? String(ad.video_height) : '',
+      displayDurationSeconds: ad.display_duration_seconds != null ? String(ad.display_duration_seconds) : '5',
     });
     setAdImageFile(null);
     setAdVideoFile(null);
@@ -1339,6 +1345,15 @@ export default function AdsBroadcast() {
                             value={adFormData.startDate}
                             onChange={(e: any) => setAdFormData({ ...adFormData, startDate: e.target.value })}
                             icon={<Calendar className="w-4 h-4" />}
+                          />
+
+                          <RefinedField
+                            label="Display Duration (seconds)"
+                            name="displayDurationSeconds"
+                            type="number"
+                            value={adFormData.displayDurationSeconds}
+                            onChange={(e: any) => setAdFormData({ ...adFormData, displayDurationSeconds: e.target.value })}
+                            icon={<Clock className="w-4 h-4" />}
                           />
 
                           <div className="space-y-6">
