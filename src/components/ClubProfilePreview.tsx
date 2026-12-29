@@ -204,7 +204,11 @@ export default function ClubProfilePreview({ club, onClose, onEdit, hideCloseBut
                   {data.phone   && <div className="flex items-center gap-3 text-sm text-white/70"><Phone  className="w-4 h-4 text-white/30 shrink-0" />{data.phone} <span className="text-[10px] text-white/30 uppercase tracking-widest">Mobile</span></div>}
       {data.landline && <div className="flex items-center gap-3 text-sm text-white/70"><Phone  className="w-4 h-4 text-white/30 shrink-0" />{data.landline} <span className="text-[10px] text-white/30 uppercase tracking-widest">Landline</span></div>}
                   {data.email   && <div className="flex items-center gap-3 text-sm text-white/70"><Activity className="w-4 h-4 text-white/30 shrink-0" />{data.email}</div>}
-                  {data.website && <div className="flex items-center gap-3 text-sm text-white/70"><Globe  className="w-4 h-4 text-white/30 shrink-0" />{data.website}</div>}
+                  {/* FIXED (Final Admin Update, Module 4, Point G): was plain
+                      text, not a link at all. Normalizes a bare domain
+                      (no http/https prefix) before opening it, since
+                      that's how it's commonly entered. */}
+                  {data.website && <a href={/^https?:\/\//i.test(data.website) ? data.website : `https://${data.website}`} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="flex items-center gap-3 text-sm text-primary hover:underline"><Globe  className="w-4 h-4 text-white/30 shrink-0" />{data.website}</a>}
                 </div>
               )}
 
