@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { digitsMax, isPhone10 } from '../lib/inputRules';
 import { useAuth } from '../context/AuthContext';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -177,6 +177,16 @@ export default function Settings() {
   });
 
   const isTwoFaEnabled = Boolean(adminDetails?.two_factor_enabled);
+
+  // FIXED (Final Admin Update, Module 3, Point J): profile.phone was
+  // hardcoded to '' at declaration and never synced once adminDetails
+  // loaded, so the field always looked blank/reset on open regardless of
+  // what was actually saved on the backend.
+  useEffect(() => {
+    if (adminDetails?.phone_number) {
+      setProfile((prev) => ({ ...prev, phone: adminDetails.phone_number }));
+    }
+  }, [adminDetails]);
 
   const startTwoFaSetup = async () => {
     setTwoFaError('');
