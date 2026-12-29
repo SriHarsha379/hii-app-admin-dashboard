@@ -116,16 +116,22 @@ export default function ClubAdminProfile() {
   // status — status alone doesn't mean "Live" in any meaningful sense
   // here (ACTIVE just means approved), and LIVE never actually occurs.
   // "Live events" is really meant to show Featured events.
-  const liveEvents = clubEvents.filter(e => e.is_featured);
+  // FIXED: e.date doesn't exist anywhere on the Event schema — the real
+  // fields are start_date/end_date — so every comparison here was
+  // against an Invalid Date, making upcomingEvents/pastEvents silently
+  // broken (always false either way). Also, "Live" only checked
+  // is_featured with no date bound at all, so a featured event whose
+  // date had already passed (confirmed directly: "Merry Christmas",
+  // Dec 25, still marked featured after the fact) kept showing as "LIVE
+  // NOW" indefinitely until someone manually unfeatured it.
+  const now = new Date();
+  const eventEndDate = (e: any) => new Date(e.end_date || e.start_date || e.date);
+  const liveEvents = clubEvents.filter(e => e.is_featured && eventEndDate(e) >= now);
   const upcomingEvents = clubEvents.filter(e => {
-    const now = new Date();
-    const eventDate = new Date(e.date);
-    return eventDate >= now && e.status !== 'LIVE';
+    return eventEndDate(e) >= now && e.status !== 'LIVE';
   });
   const pastEvents = clubEvents.filter(e => {
-    const now = new Date();
-    const eventDate = new Date(e.date);
-    return eventDate < now;
+    return eventEndDate(e) < now;
   });
 
   // Growth chart data — built from this venue's own events only, grouped
