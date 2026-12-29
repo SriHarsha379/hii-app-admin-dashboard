@@ -152,10 +152,28 @@ export default function Dashboard() {
     enabled: false, // flip on once the endpoint exists
   });
 
+  // FIXED (Final Admin Update, Module 4, Point B): added Total Clubs
+  // Featured & Total Events Featured. Needs a standalone, unfiltered
+  // venues query since Vendor records (most of clubList) have no
+  // is_featured field at all, only Venue does.
+  const { data: venues } = useQuery({
+    queryKey: ['venues', 'overview'],
+    queryFn: async () => {
+      const res = await fetch(`${API_BASE}/venue/get_all_venues`, { headers: { Authorization: `Bearer ${token}` } });
+      const json = await res.json();
+      return json.data ?? [];
+    },
+    enabled: user?.role === 'SUPER_ADMIN',
+  });
+
   const eventList = Array.isArray(events) ? events : [];
   const clubList  = Array.isArray(clubs)  ? clubs  : [];
   const userList = Array.isArray(users) ? users : ((users as any)?.users ?? []);
   const totalUsers = (users as any)?.total ?? userList.length;
+
+  const venueList         = Array.isArray(venues) ? venues : [];
+  const featuredClubsCt   = venueList.filter((v: any) => v.is_featured).length;
+  const featuredEventsCt  = eventList.filter((e: any) => e.is_featured).length;
 
   const now = new Date();
   const activeEvents = eventList.filter((e: any) => !e.status || e.status === 'ACTIVE' || e.status === 'LIVE' || e.status === 'UPCOMING').length;
@@ -237,6 +255,12 @@ export default function Dashboard() {
         {(user?.role === 'SUPER_ADMIN' || user?.role === 'CLUB_ADMIN') && (
           <>
             <MetricCard title="Total Clubs" value={clubList.length} icon={Building2} updateText="Active venues" />
+            {user?.role === 'SUPER_ADMIN' && (
+              <>
+                <MetricCard title="Clubs Featured"  value={featuredClubsCt}  icon={Building2} updateText="Marked featured" />
+                <MetricCard title="Events Featured" value={featuredEventsCt} icon={Calendar}  updateText="Marked featured" />
+              </>
+            )}
             {user?.role === 'CLUB_ADMIN' && (
               <>
                 <MetricCard title="Club Staff"   value={clubOps?.staffCount   ?? '—'} icon={Users}    updateText="Awaiting endpoint" />
