@@ -54,26 +54,48 @@ export default function Analytics() {
     },
   });
 
+  // FIXED (Final Admin Update, Module 4, Point A/C): counted raw Vendor
+  // documents only (9, including Event Organizer accounts, which aren't
+  // clubs), while Dashboard.tsx separately counted raw Venue documents
+  // (16) for the same "Total Clubs" label — two different data sources
+  // disagreeing on the same metric. Standardized on the same combined,
+  // event-organizer-excluded definition used on Dashboard.tsx and the
+  // Normal Admin dashboard.
   const { data: clubs } = useQuery({
-    queryKey: ['clubs'],
+    queryKey: ['clubs', 'overview'],
     queryFn: async () => {
-      // FIXED: same bug as the events query above — was returning the raw
-      // envelope instead of the array, so Top Cities by Clubs and Total
-      // Clubs always showed empty/zero.
-      const res = await fetch(`${API_BASE}/vendor/get_all_vendors`, { headers: { Authorization: `Bearer ${token}` } });
-      const json = await res.json();
-      return Array.isArray(json.data) ? json.data : [];
+      const [vendorRes, venueRes] = await Promise.all([
+        fetch(`${API_BASE}/vendor/get_all_vendors`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE}/venue/get_all_venues`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      const vendors = (await vendorRes.json()).data ?? [];
+      const allVenues = (await venueRes.json()).data ?? [];
+      const vendorIds = new Set(vendors.map((v: any) => String(v._id || v.id)));
+      const orphanVenues = allVenues.filter((v: any) => {
+        const vid = typeof v.vendor_id === 'object' ? v.vendor_id?._id : v.vendor_id;
+        return !vid || !vendorIds.has(String(vid));
+      });
+      // NOTE: deliberately NOT excluding event_organizer here — this raw
+      // list also backs ownVendorForAnalytics below, which needs to find
+      // an Event Admin's own organisation record. The event_organizer
+      // exclusion for the "Total Clubs" metric is applied separately at
+      // clubList below instead.
+      return [...vendors, ...orphanVenues];
     },
   });
 
+  // FIXED (Final Admin Update, Module 4, Point A/C): no limit param was
+  // passed, so this only ever got the backend's default page of users
+  // (not the real total), while Dashboard.tsx correctly requested
+  // limit=500 and read the authoritative `.total` field — explaining why
+  // Total Users disagreed between Overview and Analytics. Now returns
+  // both the page and the real total, matching Dashboard.tsx's pattern.
   const { data: users } = useQuery({
     queryKey: ['users'],
     queryFn: async () => {
-      // NOTE: was hitting the bare `${API_BASE}/users` (404, no unwrap) —
-      // same fix already applied on the Users and Dashboard pages.
-      const res = await fetch(`${API_BASE}/user/get_all_user`, { headers: { Authorization: `Bearer ${token}` } });
+      const res = await fetch(`${API_BASE}/user/get_all_user?limit=500`, { headers: { Authorization: `Bearer ${token}` } });
       const json = await res.json();
-      return json.data?.users ?? [];
+      return { users: json.data?.users ?? [], total: json.data?.total ?? 0 };
     },
     enabled: user?.role === 'SUPER_ADMIN',
   });
@@ -106,10 +128,15 @@ export default function Analytics() {
   });
 
   const eventList = Array.isArray(events) ? events : [];
-  const clubList  = Array.isArray(clubs)  ? clubs  : [];
-  const userList  = Array.isArray(users)  ? users  : [];
+  // FIXED (Final Admin Update, Module 4, Point A/C): "Total Clubs" and the
+  // Top Cities chart should exclude Event Organizer accounts, which
+  // aren't clubs. ownVendorForAnalytics above intentionally reads the
+  // unfiltered `clubs` data instead, since it needs to resolve an Event
+  // Admin's own organisation record.
+  const clubList  = (Array.isArray(clubs) ? clubs : []).filter((c: any) => c.vendor_type !== 'event_organizer');
+  const userList  = Array.isArray(users) ? users : ((users as any)?.users ?? []);
 
-  const totalUsers  = userList.length;
+  const totalUsers  = (users as any)?.total ?? userList.length;
   const totalEvents = eventList.length;
   const totalClubs  = clubList.length;
 

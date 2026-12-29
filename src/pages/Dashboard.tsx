@@ -86,12 +86,30 @@ export default function Dashboard() {
     },
   });
 
+  // FIXED (Final Admin Update, Module 4, Point A/C): was counting raw
+  // Venue documents only (16 of them), which both overcounts (test/stale
+  // venues with no real linked vendor) and undercounts (vendors with no
+  // separate Venue doc at all) real clubs, and disagreed with Analytics.tsx
+  // which separately counted raw Vendor documents (9, including Event
+  // Organizer accounts, which aren't clubs). Standardized on the same
+  // combined, event-organizer-excluded definition already used on the
+  // Normal Admin dashboard, so "Total Clubs" finally means the same thing
+  // everywhere.
   const { data: clubs } = useQuery({
-    queryKey: ['clubs'],
+    queryKey: ['clubs', 'overview'],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/venue/get_all_venues`, { headers: { Authorization: `Bearer ${token}` } });
-      const json = await res.json();
-      return json.data ?? [];
+      const [vendorRes, venueRes] = await Promise.all([
+        fetch(`${API_BASE}/vendor/get_all_vendors`, { headers: { Authorization: `Bearer ${token}` } }),
+        fetch(`${API_BASE}/venue/get_all_venues`, { headers: { Authorization: `Bearer ${token}` } }),
+      ]);
+      const vendors = (await vendorRes.json()).data ?? [];
+      const allVenues = (await venueRes.json()).data ?? [];
+      const vendorIds = new Set(vendors.map((v: any) => String(v._id || v.id)));
+      const orphanVenues = allVenues.filter((v: any) => {
+        const vid = typeof v.vendor_id === 'object' ? v.vendor_id?._id : v.vendor_id;
+        return !vid || !vendorIds.has(String(vid));
+      });
+      return [...vendors, ...orphanVenues].filter((c: any) => c.vendor_type !== 'event_organizer');
     },
   });
 
