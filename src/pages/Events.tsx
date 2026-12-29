@@ -613,7 +613,13 @@ export default function Events() {
       // flash on screen before the hard redirect kicked in. Checking and
       // redirecting first, before any of that, means they go straight to
       // a correct /clubs — no flash, no stale mixed list, ever.
-      if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
+      // FIXED: isCreatingEvent/isEditingEvent were still true at this
+      // point, so the beforeunload guard below (which exists to warn
+      // about a genuinely unsaved form) intercepted this redirect too,
+      // showing a native "Leave site?" confirmation even though the
+      // save had already succeeded. Clearing them first lets the
+      // redirect through silently, like it's meant to.
+      if (user?.role === 'CLUB_ADMIN') { setIsCreatingEvent(false); setIsEditingEvent(false); window.location.href = '/app/admin/clubs'; return; }
       queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
       setIsCreatingEvent(false); setEventFormData(blankForm); setCreationStep(1);
@@ -643,7 +649,13 @@ export default function Events() {
       // FIXED: same reordering as createEventMutation — redirect first,
       // before anything else, so a Club Admin never sees a flash of the
       // unfiltered /events list before landing on a correct /clubs.
-      if (user?.role === 'CLUB_ADMIN') { window.location.href = '/app/admin/clubs'; return; }
+      // FIXED: isCreatingEvent/isEditingEvent were still true at this
+      // point, so the beforeunload guard below (which exists to warn
+      // about a genuinely unsaved form) intercepted this redirect too,
+      // showing a native "Leave site?" confirmation even though the
+      // save had already succeeded. Clearing them first lets the
+      // redirect through silently, like it's meant to.
+      if (user?.role === 'CLUB_ADMIN') { setIsCreatingEvent(false); setIsEditingEvent(false); window.location.href = '/app/admin/clubs'; return; }
       queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
       setIsCreatingEvent(false); setIsEditingEvent(false);
       // ✅ Point 7 fix — update selectedEvent with fresh data so preview shows new images
