@@ -77,7 +77,21 @@ export default function NormalAdminProfile() {
         const vid = typeof v.vendor_id === 'object' ? v.vendor_id?._id : v.vendor_id;
         return !vid || !vendorIds.has(String(vid));
       });
-      return [...vendors, ...orphanVenues];
+      // FIXED (Final Admin Update, Module 3, Point K): a real club's own
+      // photo lives as venue_image on its separate Venue document, not
+      // business_image on the Vendor — so every real club here showed
+      // only initials, never its actual photo. Merges each vendor's
+      // matching venue's image in by vendor_id.
+      const venueImageByVendorId = new Map<string, string>();
+      allVenues.forEach((v: any) => {
+        const vid = typeof v.vendor_id === 'object' ? v.vendor_id?._id : v.vendor_id;
+        if (vid && v.venue_image) venueImageByVendorId.set(String(vid), v.venue_image);
+      });
+      const vendorsWithPhoto = vendors.map((v: any) => ({
+        ...v,
+        business_image: v.business_image || venueImageByVendorId.get(String(v._id || v.id)) || '',
+      }));
+      return [...vendorsWithPhoto, ...orphanVenues];
     },
   });
 
@@ -171,8 +185,9 @@ export default function NormalAdminProfile() {
   const ClubAvatar = ({ club }: { club: any }) => {
     // FIXED: portrait_url doesn't exist on the Vendor schema at all — the
     // real, always-populated club photo field is business_image.
-    if (club.business_image) {
-      return <img src={assetUrl(club.business_image)} className="w-full h-full object-cover" alt={club.name} />;
+    const photo = club.business_image || club.venue_image;
+    if (photo) {
+      return <img src={assetUrl(photo)} className="w-full h-full object-cover" alt={club.name} />;
     }
     return (
       <div className="w-full h-full flex items-center justify-center bg-primary/10 text-primary text-lg font-black">
