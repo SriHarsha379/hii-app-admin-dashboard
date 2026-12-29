@@ -63,9 +63,16 @@ export default function ClubProfilePreview({ club, onClose, onEdit, hideCloseBut
       const json = await res.json();
       const list = Array.isArray(json.data) ? json.data : [];
       const vid  = (e: any) => (e && typeof e.vendor_id === 'object' && e.vendor_id) ? (e.vendor_id._id || e.vendor_id.id) : (e && e.vendor_id);
+      // FIXED (Final Admin Update, Module 3, Point D): matched purely on
+      // vendor_id — for an Event Organization, vendor_id is now the
+      // real club it's hosted at (Point 14), not its own account, so
+      // this always came back empty for an organization's own events.
+      // Matches on organizer_vendor_id too, same as eventOwnershipFilter
+      // on the backend.
+      const oid  = (e: any) => (e && typeof e.organizer_vendor_id === 'object' && e.organizer_vendor_id) ? (e.organizer_vendor_id._id || e.organizer_vendor_id.id) : (e && e.organizer_vendor_id);
       const today = new Date(); today.setHours(0, 0, 0, 0);
       return list
-        .filter((e: any) => !e.is_deleted && String(vid(e)) === String(vendorId))
+        .filter((e: any) => !e.is_deleted && (String(vid(e)) === String(vendorId) || String(oid(e)) === String(vendorId)))
         .filter((e: any) => { const d = new Date(e.end_date || e.start_date); return !isNaN(d.getTime()) && d >= today; })
         .sort((a: any, b: any) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime());
     },
