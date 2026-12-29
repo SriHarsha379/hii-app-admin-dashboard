@@ -332,8 +332,18 @@ export default function Events() {
     return () => setFormDirty(false);
   }, [isCreatingEvent, isEditingEvent]);
 
+  // FIXED: setIsCreatingEvent(false) right before the post-save
+  // window.location.href redirect (below) doesn't help here — setState
+  // is async, so this handler's closure (last refreshed on the previous
+  // render) still saw isCreatingEvent/isEditingEvent as true in the same
+  // tick as the redirect call, still blocking it with a native "Leave
+  // site?" prompt even though the save had already succeeded. A ref
+  // updates synchronously regardless of render timing, so setting it
+  // right before the redirect actually takes effect immediately.
+  const skipUnloadWarningRef = useRef(false);
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
+      if (skipUnloadWarningRef.current) return;
       if (isCreatingEvent || isEditingEvent) {
         e.preventDefault();
         e.returnValue = '';
@@ -619,7 +629,7 @@ export default function Events() {
       // showing a native "Leave site?" confirmation even though the
       // save had already succeeded. Clearing them first lets the
       // redirect through silently, like it's meant to.
-      if (user?.role === 'CLUB_ADMIN') { setIsCreatingEvent(false); setIsEditingEvent(false); window.location.href = '/app/admin/clubs'; return; }
+      if (user?.role === 'CLUB_ADMIN') { skipUnloadWarningRef.current = true; setIsCreatingEvent(false); setIsEditingEvent(false); window.location.href = '/app/admin/clubs'; return; }
       queryClient.invalidateQueries({ queryKey: ['events', 'admin-list'], refetchType: 'all' });
       queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
       setIsCreatingEvent(false); setEventFormData(blankForm); setCreationStep(1);
@@ -655,7 +665,7 @@ export default function Events() {
       // showing a native "Leave site?" confirmation even though the
       // save had already succeeded. Clearing them first lets the
       // redirect through silently, like it's meant to.
-      if (user?.role === 'CLUB_ADMIN') { setIsCreatingEvent(false); setIsEditingEvent(false); window.location.href = '/app/admin/clubs'; return; }
+      if (user?.role === 'CLUB_ADMIN') { skipUnloadWarningRef.current = true; setIsCreatingEvent(false); setIsEditingEvent(false); window.location.href = '/app/admin/clubs'; return; }
       queryClient.invalidateQueries({ queryKey: ['events-admin'], refetchType: 'all' });
       setIsCreatingEvent(false); setIsEditingEvent(false);
       // ✅ Point 7 fix — update selectedEvent with fresh data so preview shows new images
