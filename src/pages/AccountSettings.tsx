@@ -136,7 +136,13 @@ export default function AccountSettings() {
     setInitialFormData(next);
     setFormData(next);
     setLocation({ address: club.address || '', latitude: club.latitude ? String(club.latitude) : '', longitude: club.longitude ? String(club.longitude) : '' });
-  }, [clubs, user]);
+  // FIXED (Final Update 2, Club Admin Point D): managerContact reads
+  // myVenue, which comes from a separate venues query — not included
+  // here, so if venues resolved after this effect's first run (a race
+  // between two independent queries, happening on essentially every
+  // fresh page load), managerContact stayed permanently blank even
+  // though the real value had already arrived.
+  }, [clubs, user, venues]);
 
   const queryClient = useQueryClient();
 
