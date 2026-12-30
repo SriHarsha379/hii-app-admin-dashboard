@@ -1791,7 +1791,18 @@ const approveEventMutation = useMutation({
             </motion.div>
             <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
               className="fixed inset-y-0 right-0 w-full max-w-[420px] bg-[#08080c] z-[130] shadow-[0_0_100px_rgba(0,0,0,0.8)] border-l border-white/5 overflow-hidden">
-              <ClubProfilePreview club={selectedClub} onClose={() => setIsViewingVenue(false)} hideCloseButton />
+              <ClubProfilePreview
+                // FIXED (Final Update 2): selectedClub is a disconnected
+                // snapshot, so it never picked up fresh data on its own —
+                // not from this session's own save (handled above), and
+                // not from a remount/refetch picking up someone else's
+                // edit (e.g. the org admin's own changes) either. Prefers
+                // the live, current item from the clubs array by id,
+                // falling back to the snapshot only if not found there.
+                club={(Array.isArray(clubs) ? clubs : []).find((c: any) => String(c._id || c.id) === String(selectedClub?._id || selectedClub?.id)) || selectedClub}
+                onClose={() => setIsViewingVenue(false)}
+                hideCloseButton
+              />
             </motion.div>
           </>
         )}
