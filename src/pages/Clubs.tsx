@@ -611,6 +611,21 @@ export default function Clubs() {
         if (venueFormData.website) body.append('website', venueFormData.website);
         body.append('description', venueFormData.description || '');
         if (venuePortraitFile) body.append('business_image', venuePortraitFile);
+        // Final Update 2: Open Hours/Days, optional for an Organization —
+        // unlike a real club, there's no requirement that it keep any
+        // hours at all, so an empty selection here just means "not set"
+        // rather than a validation error.
+        {
+          const activeOrgDays = workingHours.filter(h => h.active);
+          if (activeOrgDays.length) {
+            body.append('open_days', JSON.stringify(activeOrgDays.map(h => h.day)));
+            const [os, oe] = activeOrgDays[0].time.split(' - ').map((s: string) => s.trim());
+            body.append('start_time', os || '');
+            body.append('end_time', oe || '');
+          } else {
+            body.append('open_days', JSON.stringify([]));
+          }
+        }
         const res = await fetch(`${API_BASE}/vendor/update_vendor/${selectedClub._id}`, {
           method: 'PUT',
           headers: { Authorization: `Bearer ${token}` },
@@ -1823,7 +1838,7 @@ const approveEventMutation = useMutation({
                     <h3 className="text-sm font-black text-white uppercase tracking-widest">
                       {selectedClub ? (isOrgEdit ? 'Edit Organization' : 'Edit Club') : 'Add New Club'}
                     </h3>
-                    <p className="text-[10px] text-white/30 font-medium mt-0.5">Step {venueStep} of {isOrgEdit ? 2 : 3}</p>
+                    <p className="text-[10px] text-white/30 font-medium mt-0.5">Step {venueStep} of 3</p>
                   </div>
                 </div>
                 <button onClick={() => { setIsCreatingClub(false); resetVenueForm(); }} className="w-10 h-10 rounded-full bg-white/5 flex items-center justify-center text-white/40 hover:text-white hover:bg-white/10 transition-all border border-white/5"><X className="w-5 h-5" /></button>
@@ -1832,7 +1847,7 @@ const approveEventMutation = useMutation({
                 <div className="mb-10">
                   {/* Step labels */}
                   <div className="flex items-center justify-between mb-3 px-1">
-                    {(isOrgEdit ? ['Details', 'Visuals'] : ['Details', 'Visuals', 'Logistics']).map((label, i) => {
+                    {(isOrgEdit ? ['Details', 'Visuals', 'Hours'] : ['Details', 'Visuals', 'Logistics']).map((label, i) => {
                       const step = i + 1;
                       return (
                         <span key={label} className={`text-[10px] font-black uppercase tracking-widest transition-colors ${venueStep >= step ? 'text-primary' : 'text-white/20'}`}>
@@ -1845,12 +1860,12 @@ const approveEventMutation = useMutation({
                   <div className="relative h-1.5 bg-white/[0.05] rounded-full overflow-hidden">
                     <div
                       className="absolute left-0 top-0 h-full bg-gradient-to-r from-primary to-purple-500 rounded-full transition-all duration-500 shadow-[0_0_12px_rgba(255,45,154,0.4)]"
-                      style={{ width: `${((venueStep - 1) / (isOrgEdit ? 1 : 2)) * 100}%` }}
+                      style={{ width: `${((venueStep - 1) / 2) * 100}%` }}
                     />
                   </div>
                   {/* Step dots */}
                   <div className="flex items-center justify-between mt-3 px-0">
-                    {(isOrgEdit ? [1, 2] : [1, 2, 3]).map(step => (
+                    {[1, 2, 3].map(step => (
                       <div key={step} className="flex flex-col items-center gap-1.5">
                         <div className={`w-7 h-7 rounded-xl flex items-center justify-center text-[10px] font-black border transition-all duration-300 ${
                           venueStep > step
@@ -2220,7 +2235,7 @@ const approveEventMutation = useMutation({
                 <div>{venueStep > 1 && <button onClick={() => setVenueStep(v => v - 1)} className="px-10 py-5 rounded-[24px] bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-[0.2em] text-white/60 hover:text-white hover:bg-white/10 transition-all flex items-center gap-4 active:scale-95"><ChevronLeft className="w-4 h-4" /> Back</button>}</div>
                 <div className="flex items-center gap-4">
                   <button onClick={() => { setIsCreatingClub(false); resetVenueForm(); }} className="px-8 py-5 rounded-[24px] text-[10px] font-black uppercase tracking-[0.2em] text-white/40 hover:text-white transition-all">Cancel</button>
-                  {venueStep < (isOrgEdit ? 2 : 3) ? (
+                  {venueStep < 3 ? (
                     <button onClick={() => {
                       if (venueStep === 1) {
                         if (!venueFormData.name) { alert(isOrgEdit ? 'Enter an organization name' : 'Enter a club name'); return; }
