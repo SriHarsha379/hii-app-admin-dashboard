@@ -619,6 +619,17 @@ export default function Clubs() {
         const json = await res.json().catch(() => ({}));
         if (!res.ok || json?.success === false) throw new Error(apiErrorMessage(json, 'Failed to save organization'));
         queryClient.invalidateQueries({ queryKey: ['clubs'] });
+        // FIXED (Final Update 2, Normal/SA Edit Organization): invalidating
+        // the list query refreshes the underlying data eventually, but the
+        // Preview panel reads from selectedClub — a local snapshot captured
+        // once when it was first opened, never updated afterward. If the
+        // Preview was open behind this edit (or reopened right after), it
+        // kept showing the pre-edit name/address/photo indefinitely, since
+        // nothing ever re-synced it. Merging the server's actual updated
+        // record in directly fixes this regardless of what re-renders next.
+        if (json?.data) {
+          setSelectedClub((prev: any) => prev ? { ...prev, ...json.data } : prev);
+        }
         setIsCreatingClub(false); resetVenueForm();
         return;
       }
@@ -662,6 +673,11 @@ export default function Clubs() {
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json?.success === false) throw new Error(apiErrorMessage(json, 'Failed to save venue'));
       queryClient.invalidateQueries({ queryKey: ['clubs'] });
+      // Same fix as the organization save above — selectedClub is a local
+      // snapshot, never re-synced after invalidateQueries resolves.
+      if (json?.data) {
+        setSelectedClub((prev: any) => prev ? { ...prev, ...json.data } : prev);
+      }
       setIsCreatingClub(false); resetVenueForm();
     } catch (err: any) {
       console.error('Venue submit error:', err.message);
